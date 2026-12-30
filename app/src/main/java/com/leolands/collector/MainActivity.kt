@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Color
 import android.location.Location
 import android.location.LocationManager
 import android.net.Uri
@@ -20,6 +21,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.documentfile.provider.DocumentFile
 import org.json.JSONArray
 import org.json.JSONObject
@@ -41,11 +45,15 @@ class MainActivity : AppCompatActivity() {
     private val pendingPhotos = linkedMapOf<String, MediaEntry>()
     private val pendingVideos = linkedMapOf<String, MediaEntry>()
 
+    private val lastShareUris = arrayListOf<Uri>()
+    private var lastShareText: String = ""
+    private var lastShareHasImage = false
+    private var lastShareHasVideo = false
+
     private var cameraTempUri: Uri? = null
     private var cameraTempName: String = ""
     private var pendingCameraAction: (() -> Unit)? = null
 
-    // Pick / Create Export Base Folder
     private val openTreeLauncher = registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
         if (uri != null) {
             try {
@@ -61,12 +69,13 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Pick Existing Photos from Phone
     private val pickImagesLauncher = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
+            showProgress("Loading Photos", "Reading ${uris.size} photo(s) from phone...")
             Thread {
                 val arr = JSONArray()
-                for (u in uris) {
+                uris.forEachIndexed { idx, u ->
+                    showProgress("Loading Photos", "Preparing photo ${idx + 1} of ${uris.size}...")
                     val info = getUriInfo(u, "photo.jpg")
                     val id = "p_" + UUID.randomUUID().toString().take(8)
                     val entry = MediaEntry(id, u, info.first, info.second)
@@ -78,12 +87,12 @@ class MainActivity : AppCompatActivity() {
                         put("previewUrl", preview)
                     })
                 }
+                hideProgress()
                 callJs("window.onPhotosAdded($arr)")
             }.start()
         }
     }
 
-    // Pick Existing Videos from Phone
     private val pickVideosLauncher = registerForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         if (uris.isNotEmpty()) {
             val arr = JSONArray()
@@ -102,10 +111,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Real-Time Camera Photo
     private val takePictureLauncher = registerForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         val uri = cameraTempUri
         if (success && uri != null) {
+            showProgress("Processing Photo", "Preparing camera preview...")
             Thread {
                 val id = "p_" + UUID.randomUUID().toString().take(8)
                 val entry = MediaEntry(id, uri, cameraTempName, getUriInfo(uri, cameraTempName).second)
@@ -116,12 +125,12 @@ class MainActivity : AppCompatActivity() {
                     put("name", entry.name)
                     put("previewUrl", preview)
                 })
+                hideProgress()
                 callJs("window.onPhotosAdded($arr)")
             }.start()
         }
     }
 
-    // Real-Time Camera Video
     private val captureVideoLauncher = registerForActivityResult(ActivityResultContracts.CaptureVideo()) { success ->
         val uri = cameraTempUri
         if (success && uri != null) {
@@ -138,14 +147,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Camera Permission
     private val cameraPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) pendingCameraAction?.invoke()
         else callJs("window.onNativeError('Camera permission denied.')")
         pendingCameraAction = null
     }
 
-    // GPS Permission
     private val locationPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) fetchGpsNow()
         else callJs("window.onGpsError('Location permission denied.')")
@@ -155,12 +162,22 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Prevent collision with Android notification/status bar & navigation bar
+        window.statusBarColor = Color.parseColor("#111827")
+        window.navigationBarColor = Color.parseColor("#F4F5F7")
+        val insetsController = WindowCompat.getInsetsController(window, window.decorView)
+        insetsController.isAppearanceLightStatusBars = false
+        insetsController.isAppearanceLightNavigationBars = true
+
         val saved = prefs.getString("export_tree_uri", null)
-        if (saved != null) {
-            exportTreeUri = Uri.parse(saved)
-        }
+        if (saved != null) exportTreeUri = Uri.parse(saved)
 
         webView = WebView(this)
+        ViewCompat.setOnApplyWindowInsetsListener(webView) { v, windowInsets ->
+            val bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+            WindowInsetsCompat.CONSUMED
+        }
         setContentView(webView)
 
         webView.settings.apply {
@@ -174,9 +191,15 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun callJs(script: String) {
-        runOnUiThread {
-            webView.evaluateJavascript(script, null)
-        }
+        runOnUiThread { webView.evaluateJavascript(script, null) }
+    }
+
+    private fun showProgress(title: String, detail: String) {
+        callJs("window.onProgressUpdate(${JSONObject.quote(title)}, ${JSONObject.quote(detail)})")
+    }
+
+    private fun hideProgress() {
+        callJs("window.onProgressHide()")
     }
 
     private fun getUriInfo(uri: Uri, fallback: String): Pair<String, Long> {
@@ -200,19 +223,14 @@ class MainActivity : AppCompatActivity() {
             val optsBounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, optsBounds) }
             var sample = 1
-            while (optsBounds.outWidth / sample > 1200 || optsBounds.outHeight / sample > 1200) {
-                sample *= 2
-            }
+            while (optsBounds.outWidth / sample > 1200 || optsBounds.outHeight / sample > 1200) sample *= 2
             val opts = BitmapFactory.Options().apply { inSampleSize = sample }
-            val bmp = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
-                ?: return ""
+            val bmp = contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) } ?: return ""
             val out = ByteArrayOutputStream()
             bmp.compress(Bitmap.CompressFormat.JPEG, 82, out)
             bmp.recycle()
             "data:image/jpeg;base64," + Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
-        } catch (_: Exception) {
-            ""
-        }
+        } catch (_: Exception) { "" }
     }
 
     private fun runWithCameraPermission(action: () -> Unit) {
@@ -244,11 +262,8 @@ class MainActivity : AppCompatActivity() {
                     if (loc != null && (best == null || loc.accuracy < best.accuracy)) best = loc
                 }
             }
-            if (best != null) {
-                callJs("window.onGpsReceived(${best.latitude}, ${best.longitude})")
-            } else {
-                callJs("window.onGpsError('Turn on phone GPS and try again outdoors.')")
-            }
+            if (best != null) callJs("window.onGpsReceived(${best.latitude}, ${best.longitude})")
+            else callJs("window.onGpsError('Turn on phone GPS and try again outdoors.')")
         } catch (e: Exception) {
             callJs("window.onGpsError(${JSONObject.quote(e.message ?: "GPS failed")})")
         }
@@ -266,16 +281,25 @@ class MainActivity : AppCompatActivity() {
         contentResolver.openOutputStream(file.uri)?.use { it.write(bytes) }
     }
 
-    private fun copyUriToDoc(dir: DocumentFile, mime: String, fileName: String, srcUri: Uri) {
+    private fun copyUriToDocAndShareCache(
+        dir: DocumentFile,
+        mime: String,
+        fileName: String,
+        srcUri: Uri,
+        shareFile: File
+    ) {
         dir.findFile(fileName)?.delete()
-        val file = dir.createFile(mime, fileName) ?: throw IllegalStateException("Cannot create $fileName")
+        val docFile = dir.createFile(mime, fileName) ?: throw IllegalStateException("Cannot create $fileName")
         contentResolver.openInputStream(srcUri)?.use { input ->
-            contentResolver.openOutputStream(file.uri)?.use { output ->
-                val buf = ByteArray(8192)
-                while (true) {
-                    val n = input.read(buf)
-                    if (n <= 0) break
-                    output.write(buf, 0, n)
+            contentResolver.openOutputStream(docFile.uri)?.use { docOut ->
+                shareFile.outputStream().use { shareOut ->
+                    val buf = ByteArray(16384)
+                    while (true) {
+                        val n = input.read(buf)
+                        if (n <= 0) break
+                        docOut.write(buf, 0, n)
+                        shareOut.write(buf, 0, n)
+                    }
                 }
             }
         }
@@ -286,9 +310,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun getSavedFolderName(): String {
             val uri = exportTreeUri ?: return ""
-            return try {
-                DocumentFile.fromTreeUri(this@MainActivity, uri)?.name ?: ""
-            } catch (_: Exception) { "" }
+            return try { DocumentFile.fromTreeUri(this@MainActivity, uri)?.name ?: "" } catch (_: Exception) { "" }
         }
 
         @JavascriptInterface
@@ -365,10 +387,11 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
+            showProgress("Exporting Listing", "Creating folder on your phone...")
             Thread {
                 try {
                     val rootDir = DocumentFile.fromTreeUri(this@MainActivity, treeUri)
-                        ?: throw IllegalStateException("Export folder is no longer accessible. Please choose it again.")
+                        ?: throw IllegalStateException("Export folder is not accessible. Please choose it again.")
 
                     val obj = JSONObject(jsonPayload)
                     val rawId = obj.optString("id", "").trim()
@@ -380,19 +403,30 @@ class MainActivity : AppCompatActivity() {
                     val imagesDir = findOrCreateDir(listingDir, "images")
                     val videosDir = findOrCreateDir(listingDir, "videos")
 
-                    // Export photos
+                    // Prepare clean share cache folder for WhatsApp
+                    val shareDir = File(cacheDir, "share").apply {
+                        deleteRecursively()
+                        mkdirs()
+                    }
+                    lastShareUris.clear()
+                    lastShareHasImage = false
+                    lastShareHasVideo = false
+
                     val photoOrder = obj.optJSONArray("photoOrder") ?: JSONArray()
                     val exportedImgPaths = JSONArray()
                     for (i in 0 until photoOrder.length()) {
+                        showProgress("Exporting Photos", "Saving photo ${i + 1} of ${photoOrder.length()}...")
                         val pObj = photoOrder.getJSONObject(i)
                         val type = pObj.optString("type")
                         val indexNum = i + 1
                         if (type == "dataUrl") {
-                            val dataUrl = pObj.optString("dataUrl")
-                            val b64 = dataUrl.substringAfter("base64,", "")
+                            val b64 = pObj.optString("dataUrl").substringAfter("base64,", "")
                             val bytes = Base64.decode(b64, Base64.DEFAULT)
                             val outName = "$indexNum.jpg"
                             writeBytesToDoc(imagesDir, "image/jpeg", outName, bytes)
+                            val sf = File(shareDir, "img_$outName").apply { writeBytes(bytes) }
+                            lastShareUris.add(FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", sf))
+                            lastShareHasImage = true
                             exportedImgPaths.put("images/$lowerFolder/$outName")
                         } else if (type == "uri") {
                             val mediaId = pObj.optString("id")
@@ -401,25 +435,33 @@ class MainActivity : AppCompatActivity() {
                                 .replace(Regex("[^a-z0-9]"), "").ifEmpty { "jpg" }
                             val mime = contentResolver.getType(entry.uri) ?: "image/$ext"
                             val outName = "$indexNum.$ext"
-                            copyUriToDoc(imagesDir, mime, outName, entry.uri)
+                            val sf = File(shareDir, "img_$outName")
+                            copyUriToDocAndShareCache(imagesDir, mime, outName, entry.uri, sf)
+                            lastShareUris.add(FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", sf))
+                            lastShareHasImage = true
                             exportedImgPaths.put("images/$lowerFolder/$outName")
                         }
                     }
 
-                    // Export videos
                     val videoIds = obj.optJSONArray("videoIds") ?: JSONArray()
                     val exportedVidPaths = JSONArray()
                     for (i in 0 until videoIds.length()) {
                         val vId = videoIds.getString(i)
                         val entry = pendingVideos[vId] ?: continue
+                        val mb = String.format(Locale.US, "%.1f MB", entry.sizeBytes / (1024.0 * 1024.0))
+                        showProgress("Exporting Videos", "Copying video ${i + 1} of ${videoIds.length()} ($mb)...")
                         val ext = entry.name.substringAfterLast('.', "mp4").lowercase(Locale.US)
                             .replace(Regex("[^a-z0-9]"), "").ifEmpty { "mp4" }
                         val mime = contentResolver.getType(entry.uri) ?: "video/mp4"
                         val outName = "${i + 1}.$ext"
-                        copyUriToDoc(videosDir, mime, outName, entry.uri)
+                        val sf = File(shareDir, "vid_$outName")
+                        copyUriToDocAndShareCache(videosDir, mime, outName, entry.uri, sf)
+                        lastShareUris.add(FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", sf))
+                        lastShareHasVideo = true
                         exportedVidPaths.put("videos/$lowerFolder/$outName")
                     }
 
+                    showProgress("Finishing Up", "Writing details.txt & listing.json...")
                     val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
                     val detailsTxt = buildString {
                         appendLine("Listing ID: $rawId")
@@ -452,13 +494,74 @@ class MainActivity : AppCompatActivity() {
                     }
                     writeBytesToDoc(listingDir, "application/json", "listing.json", listingJson.toString(2).toByteArray(Charsets.UTF_8))
 
+                    lastShareText = detailsTxt.trim()
                     val baseName = rootDir.name ?: "Selected Folder"
                     val summary = "$baseName/$safeFolderId (${exportedImgPaths.length()} photos, ${exportedVidPaths.length()} videos)"
+                    hideProgress()
                     callJs("window.onExportSuccess(${JSONObject.quote(summary)})")
                 } catch (e: Exception) {
+                    hideProgress()
                     callJs("window.onExportError(${JSONObject.quote(e.message ?: "Export failed")})")
                 }
             }.start()
+        }
+
+        @JavascriptInterface
+        fun shareExportedViaWhatsApp(rawPhone: String) {
+            runOnUiThread {
+                val digits = rawPhone.replace(Regex("[^0-9]"), "")
+                if (lastShareUris.isEmpty()) {
+                    openWhatsAppTextOnly(rawPhone)
+                    return@runOnUiThread
+                }
+
+                val mime = when {
+                    lastShareHasImage && lastShareHasVideo -> "*/*"
+                    lastShareHasVideo -> "video/*"
+                    else -> "image/*"
+                }
+
+                val intent = if (lastShareUris.size == 1) {
+                    Intent(Intent.ACTION_SEND).apply {
+                        type = mime
+                        putExtra(Intent.EXTRA_STREAM, lastShareUris[0])
+                        putExtra(Intent.EXTRA_TEXT, lastShareText)
+                    }
+                } else {
+                    Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+                        type = mime
+                        putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(lastShareUris))
+                        putExtra(Intent.EXTRA_TEXT, lastShareText)
+                    }
+                }
+
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                if (digits.isNotEmpty()) {
+                    intent.putExtra("jid", "$digits@s.whatsapp.net")
+                }
+
+                try {
+                    intent.setPackage("com.whatsapp")
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    try {
+                        intent.setPackage("com.whatsapp.w4b")
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                        intent.setPackage(null)
+                        startActivity(Intent.createChooser(intent, "Send via WhatsApp"))
+                    }
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun openWhatsAppTextOnly(rawPhone: String) {
+            runOnUiThread {
+                val digits = rawPhone.replace(Regex("[^0-9]"), "")
+                val url = "https://wa.me/$digits?text=${Uri.encode(lastShareText)}"
+                startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+            }
         }
     }
 }
