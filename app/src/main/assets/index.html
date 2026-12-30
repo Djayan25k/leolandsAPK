@@ -1,0 +1,566 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leo Lands — Offline Collector</title>
+  <style>
+    :root {
+      --bg: #f4f5f7;
+      --surface: #ffffff;
+      --ink: #111827;
+      --text: #1f2937;
+      --muted: #6b7280;
+      --border: #dcdfe6;
+      --accent: #d97706;
+      --success: #15803d;
+      --danger: #dc2626;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 36px;
+    }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: var(--ink);
+      color: #fff;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 8px; background: #fff;
+      padding: 3px; display: grid; place-items: center;
+    }
+    .brand-icon svg { width: 100%; height: 100%; }
+    .brand-title { font-weight: 900; font-size: 1.08rem; line-height: 1.1; }
+    .brand-sub { font-size: 0.72rem; color: #fbbf24; font-weight: 600; }
+
+    .container { max-width: 680px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+
+    .folder-card {
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .folder-info { font-size: 0.86rem; color: #78350f; }
+    .folder-info strong { display: block; font-size: 0.94rem; color: var(--ink); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      display: grid;
+      gap: 12px;
+    }
+
+    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .field input, .field select, .field textarea {
+      width: 100%; padding: 10px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.95rem; font-family: inherit; background: #fff;
+    }
+    .field textarea { min-height: 110px; resize: vertical; }
+
+    .input-with-btn { display: flex; gap: 6px; }
+    .input-with-btn input { flex: 1; }
+
+    .btn {
+      padding: 10px 14px;
+      border-radius: 8px;
+      border: none;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .btn:disabled { opacity: 0.6; }
+    .btn-primary { background: var(--ink); color: #fff; }
+    .btn-success { background: var(--success); color: #fff; padding: 14px; font-size: 1rem; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-light { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-sm { padding: 8px 11px; font-size: 0.82rem; }
+
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    .cover-box {
+      background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px;
+      padding: 10px; display: grid; gap: 8px; font-size: 0.82rem; color: #78350f;
+    }
+    .check-inline { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; }
+
+    .preview-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+    .preview-item {
+      position: relative; width: 92px; height: 68px; border-radius: 8px;
+      overflow: hidden; border: 1px solid var(--border); background: #111827;
+      color: #fff; display: flex; flex-direction: column; align-items: center;
+      justify-content: center; font-size: 0.72rem; text-align: center; padding: 4px;
+    }
+    .preview-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .cover-tag {
+      position: absolute; bottom: 2px; left: 2px; z-index: 2; background: var(--accent);
+      color: #fff; font-size: 0.62rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;
+    }
+    .remove-btn {
+      position: absolute; top: 2px; right: 2px; z-index: 2; width: 22px; height: 22px;
+      border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.82); color: #fff;
+      font-size: 14px; cursor: pointer;
+    }
+
+    .status-banner {
+      padding: 12px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; display: none;
+    }
+    .status-banner.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .status-banner.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+
+    @media (max-width: 480px) { .row-2 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" id="logoIconBox">
+        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+          <g fill="#111827">
+            <path d="M58 18C64 13 73 14 78 19L84 20 82 28C80 33 76 36 71 37 68 31 64 25 58 18Z"/>
+            <path d="M62 11C52 8 40 16 37 28 33 41 42 54 55 62 66 69 77 77 79 90L83 90C84 74 74 63 62 54 50 45 43 36 46 25 49 16 58 13 67 16 65 13 64 12 62 11Z"/>
+            <path d="M47 16C35 19 29 31 32 43 35 55 47 64 59 71 68 77 73 83 74 90L77 90C77 80 71 72 61 65 49 57 39 49 37 38 35 28 40 20 47 16Z"/>
+            <path d="M43 66C34 71 26 75 22 83L17 90H32L35 84 46 77 44 90H57L58 75C53 72 48 69 43 66Z"/>
+            <path d="M27 76C15 74 8 64 11 54 13 48 18 44 24 44 20 47 17 51 16 56 14 64 19 71 28 73Z"/>
+          </g>
+          <polygon points="69,20 74,20 73,23 68,22" fill="#fff"/>
+        </svg>
+      </div>
+      <div>
+        <div class="brand-title">Leo Lands Collector</div>
+        <div class="brand-sub">Offline Folder Exporter</div>
+      </div>
+    </div>
+    <button type="button" class="btn btn-light btn-sm" id="clearFormBtn">New / Clear</button>
+  </header>
+
+  <main class="container">
+    <!-- Base Export Folder Picker -->
+    <section class="folder-card">
+      <div class="folder-info">
+        <span>Export Base Folder:</span>
+        <strong id="folderNameLabel">Not selected yet</strong>
+      </div>
+      <button type="button" class="btn btn-primary btn-sm" id="pickFolderBtn">📁 Choose / Create Folder</button>
+    </section>
+
+    <div id="statusBanner" class="status-banner"></div>
+
+    <form id="listingForm" class="card">
+      <div class="row-2">
+        <div class="field">
+          <label for="fieldId">Listing ID (Folder Name)</label>
+          <input type="text" id="fieldId" required placeholder="e.g. 261230WEN00" />
+        </div>
+        <div class="field">
+          <label for="fieldCategory">Category</label>
+          <select id="fieldCategory">
+            <option value="Lands">Lands</option>
+            <option value="Vehicles">Vehicles</option>
+            <option value="Used Items">Used Items</option>
+            <option value="New Items">New Items</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fieldTitle">Short Title</label>
+        <input type="text" id="fieldTitle" required placeholder="e.g. 12 Perch Land Near Wennappuwa" />
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="fieldPriceText">Display Price (Rs.)</label>
+          <input type="text" id="fieldPriceText" required placeholder="e.g. Rs. 450,000 / perch" />
+        </div>
+        <div class="field">
+          <label for="fieldPriceNumeric">Numeric Price</label>
+          <input type="number" id="fieldPriceNumeric" min="0" value="0" />
+        </div>
+      </div>
+
+      <div class="row-2">
+        <div class="field">
+          <label for="fieldLocation">Location</label>
+          <input type="text" id="fieldLocation" required placeholder="e.g. Wennappuwa" />
+        </div>
+        <div class="field">
+          <label for="fieldStatus">Status</label>
+          <select id="fieldStatus">
+            <option value="Available">Available</option>
+            <option value="Sold">Sold</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fieldMapUrl">Google Maps Link / GPS Pin</label>
+        <div class="input-with-btn">
+          <input type="text" id="fieldMapUrl" placeholder="Paste link or tap Use My GPS" />
+          <button type="button" class="btn btn-light btn-sm" id="useGpsBtn">📍 Use My GPS</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="fieldDescription">Full Description</label>
+        <textarea id="fieldDescription" placeholder="Perches, road access, deeds, condition, contact..."></textarea>
+      </div>
+
+      <!-- Photos -->
+      <div class="field">
+        <label>Photos (Saved to /images/)</label>
+        <div class="btn-row">
+          <button type="button" class="btn btn-light btn-sm" id="pickPhotosBtn">📁 Choose from Phone</button>
+          <button type="button" class="btn btn-light btn-sm" id="camPhotoBtn">📷 Take Real-Time Photo</button>
+        </div>
+        <div class="cover-box" style="margin-top:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+            <span><strong>Auto Cover Flyer:</strong> Design branded cover with Price, Title &amp; Location</span>
+            <button type="button" class="btn btn-accent btn-sm" id="designCoverBtn">✨ Design Cover</button>
+          </div>
+          <label class="check-inline">
+            <input type="checkbox" id="keepPlainChk" />
+            <span>Also keep plain Photo #1</span>
+          </label>
+        </div>
+        <div class="preview-list" id="photoPreviewList"></div>
+      </div>
+
+      <!-- Videos -->
+      <div class="field">
+        <label>Videos (Saved to /videos/)</label>
+        <div class="btn-row">
+          <button type="button" class="btn btn-light btn-sm" id="pickVideosBtn">📁 Choose from Phone</button>
+          <button type="button" class="btn btn-light btn-sm" id="camVideoBtn">🎥 Record Real-Time Video</button>
+        </div>
+        <div class="preview-list" id="videoPreviewList"></div>
+      </div>
+
+      <button type="submit" class="btn btn-success" id="exportBtn">💾 Export Listing to Folder</button>
+    </form>
+  </main>
+
+  <script>
+    (function () {
+      const hasBridge = typeof window.AndroidBridge !== "undefined";
+      let photos = []; // { type: "uri"|"dataUrl", id?, dataUrl, name }
+      let videos = []; // { id, name, sizeBytes }
+
+      const folderNameLabel = document.getElementById("folderNameLabel");
+      const statusBanner = document.getElementById("statusBanner");
+      const fieldId = document.getElementById("fieldId");
+      const fieldCategory = document.getElementById("fieldCategory");
+      const fieldTitle = document.getElementById("fieldTitle");
+      const fieldPriceText = document.getElementById("fieldPriceText");
+      const fieldPriceNumeric = document.getElementById("fieldPriceNumeric");
+      const fieldLocation = document.getElementById("fieldLocation");
+      const fieldStatus = document.getElementById("fieldStatus");
+      const fieldMapUrl = document.getElementById("fieldMapUrl");
+      const fieldDescription = document.getElementById("fieldDescription");
+      const keepPlainChk = document.getElementById("keepPlainChk");
+      const photoPreviewList = document.getElementById("photoPreviewList");
+      const videoPreviewList = document.getElementById("videoPreviewList");
+      const exportBtn = document.getElementById("exportBtn");
+      const useGpsBtn = document.getElementById("useGpsBtn");
+      const designCoverBtn = document.getElementById("designCoverBtn");
+
+      function showStatus(msg, isOk) {
+        statusBanner.textContent = msg;
+        statusBanner.className = "status-banner " + (isOk ? "ok" : "err");
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function formatMB(bytes) {
+        return (bytes / (1024 * 1024)).toFixed(1) + " MB";
+      }
+
+      function renderMedia() {
+        photoPreviewList.innerHTML = photos.map((p, idx) => `
+          <div class="preview-item">
+            <img src="${p.dataUrl}" />
+            ${idx === 0 ? '<span class="cover-tag">COVER</span>' : ""}
+            <button type="button" class="remove-btn" data-kind="photo" data-idx="${idx}">&times;</button>
+          </div>
+        `).join("");
+
+        videoPreviewList.innerHTML = videos.map((v, idx) => `
+          <div class="preview-item">
+            <span>🎥 Video ${idx + 1}<br/>${formatMB(v.sizeBytes)}</span>
+            <button type="button" class="remove-btn" data-kind="video" data-idx="${idx}">&times;</button>
+          </div>
+        `).join("");
+      }
+
+      // Native Bridge Callbacks
+      window.onFolderSelected = function (name) {
+        folderNameLabel.textContent = name || "Selected Folder";
+      };
+
+      window.onPhotosAdded = function (arr) {
+        arr.forEach((p) => {
+          photos.push({ type: "uri", id: p.id, name: p.name, dataUrl: p.previewUrl });
+        });
+        renderMedia();
+      };
+
+      window.onVideosAdded = function (arr) {
+        arr.forEach((v) => videos.push(v));
+        renderMedia();
+      };
+
+      window.onGpsReceived = function (lat, lng) {
+        fieldMapUrl.value = `https://maps.google.com/maps?q=${Number(lat).toFixed(6)},${Number(lng).toFixed(6)}&z=17`;
+        useGpsBtn.disabled = false;
+        useGpsBtn.textContent = "📍 GPS Added!";
+      };
+
+      window.onGpsError = function (msg) {
+        useGpsBtn.disabled = false;
+        useGpsBtn.textContent = "📍 Use My GPS";
+        showStatus(msg, false);
+      };
+
+      window.onNativeError = function (msg) {
+        showStatus(msg, false);
+      };
+
+      window.onExportSuccess = function (summary) {
+        exportBtn.disabled = false;
+        exportBtn.textContent = "💾 Export Listing to Folder";
+        showStatus("✓ Saved cleanly to: " + summary, true);
+      };
+
+      window.onExportError = function (msg) {
+        exportBtn.disabled = false;
+        exportBtn.textContent = "💾 Export Listing to Folder";
+        showStatus("Export error: " + msg, false);
+      };
+
+      // Buttons
+      document.getElementById("pickFolderBtn").addEventListener("click", () => {
+        if (hasBridge) AndroidBridge.pickExportFolder();
+      });
+      document.getElementById("pickPhotosBtn").addEventListener("click", () => {
+        if (hasBridge) AndroidBridge.pickImagesFromPhone();
+      });
+      document.getElementById("camPhotoBtn").addEventListener("click", () => {
+        if (hasBridge) AndroidBridge.takePhotoWithCamera();
+      });
+      document.getElementById("pickVideosBtn").addEventListener("click", () => {
+        if (hasBridge) AndroidBridge.pickVideosFromPhone();
+      });
+      document.getElementById("camVideoBtn").addEventListener("click", () => {
+        if (hasBridge) AndroidBridge.recordVideoWithCamera();
+      });
+
+      useGpsBtn.addEventListener("click", () => {
+        if (!hasBridge) return;
+        useGpsBtn.disabled = true;
+        useGpsBtn.textContent = "Getting GPS...";
+        AndroidBridge.requestGpsLocation();
+      });
+
+      document.body.addEventListener("click", (e) => {
+        const btn = e.target.closest(".remove-btn");
+        if (!btn) return;
+        const idx = Number(btn.dataset.idx);
+        if (btn.dataset.kind === "photo") {
+          const item = photos.splice(idx, 1)[0];
+          if (hasBridge && item?.id) AndroidBridge.removePhoto(item.id);
+        } else {
+          const item = videos.splice(idx, 1)[0];
+          if (hasBridge && item?.id) AndroidBridge.removeVideo(item.id);
+        }
+        renderMedia();
+      });
+
+      document.getElementById("clearFormBtn").addEventListener("click", () => {
+        if (!confirm("Clear form for a new listing?")) return;
+        document.getElementById("listingForm").reset();
+        fieldPriceNumeric.value = "0";
+        photos = [];
+        videos = [];
+        if (hasBridge) AndroidBridge.clearAllMedia();
+        renderMedia();
+        statusBanner.className = "status-banner";
+      });
+
+      // Cover Flyer Generator
+      function loadImg(src) {
+        return new Promise((res, rej) => {
+          const img = new Image();
+          img.onload = () => res(img);
+          img.onerror = rej;
+          img.src = src;
+        });
+      }
+      function drawCoverFit(ctx, img, x, y, w, h) {
+        const s = Math.max(w / img.width, h / img.height);
+        const dw = img.width * s, dh = img.height * s;
+        ctx.save(); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip();
+        ctx.drawImage(img, x + (w - dw) / 2, y + (h - dh) / 2, dw, dh);
+        ctx.restore();
+      }
+      function roundRect(ctx, x, y, w, h, r) {
+        ctx.beginPath(); ctx.moveTo(x + r, y);
+        ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+        ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
+      }
+      function wrapLines(ctx, text, maxW, maxL) {
+        const words = text.split(/\s+/).filter(Boolean), lines = [];
+        let line = "";
+        for (const w of words) {
+          const t = line ? line + " " + w : w;
+          if (ctx.measureText(t).width > maxW && line) {
+            lines.push(line); line = w; if (lines.length === maxL) break;
+          } else line = t;
+        }
+        if (line && lines.length < maxL) lines.push(line);
+        return lines;
+      }
+
+      designCoverBtn.addEventListener("click", async () => {
+        const plainPhotos = photos.filter((p) => !p.isCover);
+        if (!plainPhotos.length) { showStatus("Add at least 1 photo first.", false); return; }
+        designCoverBtn.disabled = true;
+        designCoverBtn.textContent = "Designing...";
+        try {
+          const loaded = [];
+          for (const p of plainPhotos.slice(0, 3)) loaded.push(await loadImg(p.dataUrl));
+
+          const svgXml = new XMLSerializer().serializeToString(document.querySelector("#logoIconBox svg"));
+          const logoImg = await loadImg("data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svgXml)).catch(() => null);
+
+          const W = 1200, H = 900;
+          const canvas = document.createElement("canvas");
+          canvas.width = W; canvas.height = H;
+          const ctx = canvas.getContext("2d");
+
+          ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = "#111827"; ctx.fillRect(0, 0, W, 92);
+          ctx.fillStyle = "#f59e0b"; ctx.fillRect(0, 90, W, 4);
+
+          if (logoImg) {
+            ctx.fillStyle = "#fff"; roundRect(ctx, 26, 15, 62, 62, 12); ctx.fill();
+            ctx.drawImage(logoImg, 30, 19, 54, 54);
+          }
+          ctx.fillStyle = "#fff"; ctx.font = "900 32px sans-serif"; ctx.fillText("LEO LANDS", 104, 50);
+          ctx.fillStyle = "#fbbf24"; ctx.font = "700 16px sans-serif"; ctx.fillText("PROPERTIES & MARKETPLACE", 105, 74);
+
+          const badge = `${fieldCategory.value.toUpperCase()}${fieldId.value.trim() ? "  •  " + fieldId.value.trim() : ""}`;
+          ctx.font = "bold 20px sans-serif";
+          const bw = ctx.measureText(badge).width + 38;
+          ctx.fillStyle = "#f59e0b"; roundRect(ctx, W - 28 - bw, 25, bw, 42, 21); ctx.fill();
+          ctx.fillStyle = "#111827"; ctx.fillText(badge, W - 28 - bw + 19, 53);
+
+          const px = 26, py = 108, pw = W - 52, ph = 482;
+          if (loaded.length >= 3) {
+            const lw = Math.round(pw * 0.65), rw = pw - lw - 12, hh = Math.round((ph - 12) / 2);
+            drawCoverFit(ctx, loaded[0], px, py, lw, ph);
+            drawCoverFit(ctx, loaded[1], px + lw + 12, py, rw, hh);
+            drawCoverFit(ctx, loaded[2], px + lw + 12, py + hh + 12, rw, ph - hh - 12);
+          } else if (loaded.length === 2) {
+            const lw = Math.round(pw * 0.6), rw = pw - lw - 12;
+            drawCoverFit(ctx, loaded[0], px, py, lw, ph);
+            drawCoverFit(ctx, loaded[1], px + lw + 12, py, rw, ph);
+          } else {
+            drawCoverFit(ctx, loaded[0], px, py, pw, ph);
+          }
+
+          ctx.fillStyle = "#fbbf24"; ctx.font = "900 42px sans-serif";
+          ctx.fillText(fieldPriceText.value.trim() || "Contact for Price", 30, 654);
+
+          ctx.fillStyle = "#fff"; ctx.font = "bold 32px sans-serif";
+          const tLines = wrapLines(ctx, fieldTitle.value.trim() || "Property Listing", W - 64, 2);
+          tLines.forEach((ln, i) => ctx.fillText(ln, 30, 702 + i * 40));
+
+          ctx.fillStyle = "#1e293b"; ctx.fillRect(0, H - 62, W, 62);
+          ctx.fillStyle = "#e2e8f0"; ctx.font = "700 24px sans-serif";
+          ctx.fillText(`📍 ${fieldLocation.value.trim() || "Sri Lanka"}`, 30, H - 22);
+          const cTxt = "📞 Call / WhatsApp: 077 537 6132";
+          ctx.fillStyle = "#fbbf24";
+          ctx.fillText(cTxt, W - 30 - ctx.measureText(cTxt).width, H - 22);
+
+          const coverDataUrl = canvas.toDataURL("image/jpeg", 0.9);
+          photos = photos.filter((p) => !p.isCover);
+          if (!keepPlainChk.checked && plainPhotos[0]) {
+            const idx = photos.indexOf(plainPhotos[0]);
+            if (idx !== -1) {
+              if (hasBridge && plainPhotos[0].id) AndroidBridge.removePhoto(plainPhotos[0].id);
+              photos.splice(idx, 1);
+            }
+          }
+          photos.unshift({ type: "dataUrl", dataUrl: coverDataUrl, isCover: true, name: "cover.jpg" });
+          renderMedia();
+        } catch (err) {
+          showStatus(err.message, false);
+        } finally {
+          designCoverBtn.disabled = false;
+          designCoverBtn.textContent = "✨ Design Cover";
+        }
+      });
+
+      // Export to Android Folder
+      document.getElementById("listingForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!hasBridge) { showStatus("Run inside the Android app to export folders.", false); return; }
+
+        exportBtn.disabled = true;
+        exportBtn.textContent = "Exporting files to folder...";
+
+        const payload = {
+          id: fieldId.value.trim(),
+          category: fieldCategory.value,
+          title: fieldTitle.value.trim(),
+          priceText: fieldPriceText.value.trim(),
+          priceNumeric: Number(fieldPriceNumeric.value) || 0,
+          location: fieldLocation.value.trim(),
+          status: fieldStatus.value,
+          mapUrl: fieldMapUrl.value.trim(),
+          description: fieldDescription.value.trim(),
+          photoOrder: photos.map((p) => p.type === "dataUrl" ? { type: "dataUrl", dataUrl: p.dataUrl } : { type: "uri", id: p.id }),
+          videoIds: videos.map((v) => v.id)
+        };
+
+        AndroidBridge.exportListing(JSON.stringify(payload));
+      });
+
+      // Load saved folder name on startup
+      if (hasBridge) {
+        const savedName = AndroidBridge.getSavedFolderName();
+        if (savedName) folderNameLabel.textContent = savedName;
+      }
+    })();
+  </script>
+</body>
+</html>
