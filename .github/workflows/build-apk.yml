@@ -12,6 +12,23 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Fetch Leo Lands Logo
+        run: |
+          mkdir -p app/src/main/assets app/src/main/res/drawable
+          curl -L -f "https://djouzoaguzdhancmatbj.supabase.co/storage/v1/object/public/listing-photos/leo/images/leo.jpeg" -o app/src/main/assets/leo.jpeg || \
+          curl -L -f "https://djouzoaguzdhancmatbj.supabase.co/storage/v1/object/public/leo/images/leo.jpeg" -o app/src/main/assets/leo.jpeg || true
+          if [ -f app/src/main/assets/leo.jpeg ]; then
+            MIME=$(file -b --mime-type app/src/main/assets/leo.jpeg || echo "")
+            EXT=""
+            [ "$MIME" = "image/jpeg" ] && EXT="jpg"
+            [ "$MIME" = "image/png" ] && EXT="png"
+            [ "$MIME" = "image/webp" ] && EXT="webp"
+            if [ -n "$EXT" ]; then
+              cp app/src/main/assets/leo.jpeg "app/src/main/res/drawable/ic_launcher.$EXT"
+              rm -f app/src/main/res/drawable/ic_launcher.xml
+            fi
+          fi
+
       - name: Setup Java 17
         uses: actions/setup-java@v4
         with:
