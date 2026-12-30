@@ -14,6 +14,7 @@
       --border: #dcdfe6;
       --accent: #d97706;
       --success: #15803d;
+      --whatsapp: #25d366;
       --danger: #dc2626;
       --radius: 12px;
     }
@@ -42,10 +43,10 @@
 
     .brand { display: flex; align-items: center; gap: 10px; }
     .brand-icon {
-      width: 36px; height: 36px; border-radius: 8px; background: #fff;
-      padding: 3px; display: grid; place-items: center;
+      width: 38px; height: 38px; border-radius: 9px; background: #fff;
+      overflow: hidden; display: grid; place-items: center; flex-shrink: 0;
     }
-    .brand-icon svg { width: 100%; height: 100%; }
+    .brand-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
     .brand-title { font-weight: 900; font-size: 1.08rem; line-height: 1.1; }
     .brand-sub { font-size: 0.72rem; color: #fbbf24; font-weight: 600; }
 
@@ -56,14 +57,23 @@
       border: 1px solid #fde68a;
       border-radius: var(--radius);
       padding: 12px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
+      display: grid;
       gap: 10px;
     }
-    .folder-info { font-size: 0.86rem; color: #78350f; }
+    .folder-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .folder-info { font-size: 0.84rem; color: #78350f; }
     .folder-info strong { display: block; font-size: 0.94rem; color: var(--ink); }
+
+    .wa-target-row {
+      display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 1px dashed #fcd34d;
+      font-size: 0.82rem; color: #78350f;
+    }
+    .wa-target-row input {
+      flex: 1; padding: 7px 10px; border: 1px solid #fcd34d; border-radius: 8px;
+      font-size: 0.9rem; background: #fff; font-weight: 700;
+    }
 
     .card {
       background: var(--surface);
@@ -87,24 +97,17 @@
     .input-with-btn input { flex: 1; }
 
     .btn {
-      padding: 10px 14px;
-      border-radius: 8px;
-      border: none;
-      font-size: 0.9rem;
-      font-weight: 700;
-      cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
+      padding: 10px 14px; border-radius: 8px; border: none; font-size: 0.9rem;
+      font-weight: 700; cursor: pointer; display: inline-flex; align-items: center;
+      justify-content: center; gap: 6px;
     }
     .btn:disabled { opacity: 0.6; }
     .btn-primary { background: var(--ink); color: #fff; }
     .btn-success { background: var(--success); color: #fff; padding: 14px; font-size: 1rem; }
+    .btn-whatsapp { background: var(--whatsapp); color: #fff; padding: 12px; font-size: 0.94rem; }
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-light { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
     .btn-sm { padding: 8px 11px; font-size: 0.82rem; }
-
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .cover-box {
@@ -132,10 +135,48 @@
     }
 
     .status-banner {
-      padding: 12px; border-radius: 10px; font-size: 0.9rem; font-weight: 600; display: none;
+      padding: 14px; border-radius: 12px; font-size: 0.92rem; display: none; gap: 10px;
     }
-    .status-banner.ok { display: block; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .status-banner.err { display: block; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .status-banner.ok { display: grid; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
+    .status-banner.err { display: grid; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .share-actions { display: grid; gap: 8px; }
+
+    /* Fullscreen Loading Overlay */
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(17, 24, 39, 0.84);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .loading-overlay.active { display: flex; }
+    .loading-box {
+      background: #ffffff;
+      width: 100%;
+      max-width: 340px;
+      border-radius: 16px;
+      padding: 24px 20px;
+      text-align: center;
+      display: grid;
+      gap: 12px;
+      justify-items: center;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    }
+    .spinner {
+      width: 46px;
+      height: 46px;
+      border: 4px solid #e5e7eb;
+      border-top-color: var(--accent);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .loading-title { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
+    .loading-detail { font-size: 0.88rem; color: var(--muted); }
 
     @media (max-width: 480px) { .row-2 { grid-template-columns: 1fr; } }
   </style>
@@ -144,37 +185,41 @@
 
   <header class="topbar">
     <div class="brand">
-      <div class="brand-icon" id="logoIconBox">
-        <svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
-          <g fill="#111827">
-            <path d="M58 18C64 13 73 14 78 19L84 20 82 28C80 33 76 36 71 37 68 31 64 25 58 18Z"/>
-            <path d="M62 11C52 8 40 16 37 28 33 41 42 54 55 62 66 69 77 77 79 90L83 90C84 74 74 63 62 54 50 45 43 36 46 25 49 16 58 13 67 16 65 13 64 12 62 11Z"/>
-            <path d="M47 16C35 19 29 31 32 43 35 55 47 64 59 71 68 77 73 83 74 90L77 90C77 80 71 72 61 65 49 57 39 49 37 38 35 28 40 20 47 16Z"/>
-            <path d="M43 66C34 71 26 75 22 83L17 90H32L35 84 46 77 44 90H57L58 75C53 72 48 69 43 66Z"/>
-            <path d="M27 76C15 74 8 64 11 54 13 48 18 44 24 44 20 47 17 51 16 56 14 64 19 71 28 73Z"/>
-          </g>
-          <polygon points="69,20 74,20 73,23 68,22" fill="#fff"/>
-        </svg>
+      <div class="brand-icon">
+        <img id="brandLogoImg" src="leo.jpeg" alt="Leo Lands" />
       </div>
       <div>
         <div class="brand-title">Leo Lands Collector</div>
-        <div class="brand-sub">Offline Folder Exporter</div>
+        <div class="brand-sub">Offline Folder + WhatsApp</div>
       </div>
     </div>
     <button type="button" class="btn btn-light btn-sm" id="clearFormBtn">New / Clear</button>
   </header>
 
   <main class="container">
-    <!-- Base Export Folder Picker -->
     <section class="folder-card">
-      <div class="folder-info">
-        <span>Export Base Folder:</span>
-        <strong id="folderNameLabel">Not selected yet</strong>
+      <div class="folder-row">
+        <div class="folder-info">
+          <span>Export Base Folder:</span>
+          <strong id="folderNameLabel">Not selected yet</strong>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="pickFolderBtn">📁 Choose / Create Folder</button>
       </div>
-      <button type="button" class="btn btn-primary btn-sm" id="pickFolderBtn">📁 Choose / Create Folder</button>
+      <div class="wa-target-row">
+        <label for="waTargetInput" style="font-weight:700; white-space:nowrap;">Send WhatsApp To:</label>
+        <input type="tel" id="waTargetInput" value="+9779974369" placeholder="+94779974369" />
+      </div>
     </section>
 
-    <div id="statusBanner" class="status-banner"></div>
+    <!-- Status + Direct WhatsApp Share Panel -->
+    <div id="statusBanner" class="status-banner">
+      <div id="statusText" style="font-weight:700;"></div>
+      <div id="shareActions" class="share-actions" style="display:none;">
+        <button type="button" class="btn btn-whatsapp" id="sendWaMediaBtn">📲 Send Photos, Videos &amp; Details via WhatsApp</button>
+        <button type="button" class="btn btn-light btn-sm" id="sendWaTextOnlyBtn">💬 Open Exact Chat &amp; Send Text Only</button>
+        <button type="button" class="btn btn-primary btn-sm" id="nextListingBtn">➕ Clear &amp; Add Next Listing</button>
+      </div>
+    </div>
 
     <form id="listingForm" class="card">
       <div class="row-2">
@@ -236,7 +281,6 @@
         <textarea id="fieldDescription" placeholder="Perches, road access, deeds, condition, contact..."></textarea>
       </div>
 
-      <!-- Photos -->
       <div class="field">
         <label>Photos (Saved to /images/)</label>
         <div class="btn-row">
@@ -245,7 +289,7 @@
         </div>
         <div class="cover-box" style="margin-top:6px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <span><strong>Auto Cover Flyer:</strong> Design branded cover with Price, Title &amp; Location</span>
+            <span><strong>Auto Cover Flyer:</strong> Design branded cover with your Leo logo &amp; details</span>
             <button type="button" class="btn btn-accent btn-sm" id="designCoverBtn">✨ Design Cover</button>
           </div>
           <label class="check-inline">
@@ -256,7 +300,6 @@
         <div class="preview-list" id="photoPreviewList"></div>
       </div>
 
-      <!-- Videos -->
       <div class="field">
         <label>Videos (Saved to /videos/)</label>
         <div class="btn-row">
@@ -266,18 +309,35 @@
         <div class="preview-list" id="videoPreviewList"></div>
       </div>
 
-      <button type="submit" class="btn btn-success" id="exportBtn">💾 Export Listing to Folder</button>
+      <button type="submit" class="btn btn-success" id="exportBtn">💾 Save &amp; Export to Folder</button>
     </form>
   </main>
+
+  <!-- Fullscreen Loading Screen -->
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-box">
+      <div class="spinner"></div>
+      <div class="loading-title" id="loadingTitle">Working...</div>
+      <div class="loading-detail" id="loadingDetail">Please wait</div>
+    </div>
+  </div>
 
   <script>
     (function () {
       const hasBridge = typeof window.AndroidBridge !== "undefined";
-      let photos = []; // { type: "uri"|"dataUrl", id?, dataUrl, name }
-      let videos = []; // { id, name, sizeBytes }
+      let photos = [];
+      let videos = [];
 
+      const brandLogoImg = document.getElementById("brandLogoImg");
       const folderNameLabel = document.getElementById("folderNameLabel");
+      const waTargetInput = document.getElementById("waTargetInput");
       const statusBanner = document.getElementById("statusBanner");
+      const statusText = document.getElementById("statusText");
+      const shareActions = document.getElementById("shareActions");
+      const loadingOverlay = document.getElementById("loadingOverlay");
+      const loadingTitle = document.getElementById("loadingTitle");
+      const loadingDetail = document.getElementById("loadingDetail");
+
       const fieldId = document.getElementById("fieldId");
       const fieldCategory = document.getElementById("fieldCategory");
       const fieldTitle = document.getElementById("fieldTitle");
@@ -294,10 +354,28 @@
       const useGpsBtn = document.getElementById("useGpsBtn");
       const designCoverBtn = document.getElementById("designCoverBtn");
 
+      // Load saved WhatsApp target number
+      const savedWa = localStorage.getItem("leo_wa_target");
+      if (savedWa) waTargetInput.value = savedWa;
+      waTargetInput.addEventListener("input", () => {
+        localStorage.setItem("leo_wa_target", waTargetInput.value.trim());
+      });
+
       function showStatus(msg, isOk) {
-        statusBanner.textContent = msg;
+        statusText.textContent = msg;
+        shareActions.style.display = isOk ? "grid" : "none";
         statusBanner.className = "status-banner " + (isOk ? "ok" : "err");
         window.scrollTo({ top: 0, behavior: "smooth" });
+      }
+
+      function resetAllForm() {
+        document.getElementById("listingForm").reset();
+        fieldPriceNumeric.value = "0";
+        photos = [];
+        videos = [];
+        if (hasBridge) AndroidBridge.clearAllMedia();
+        renderMedia();
+        statusBanner.className = "status-banner";
       }
 
       function formatMB(bytes) {
@@ -322,14 +400,22 @@
       }
 
       // Native Bridge Callbacks
+      window.onProgressUpdate = function (title, detail) {
+        loadingTitle.textContent = title || "Working...";
+        loadingDetail.textContent = detail || "Please wait";
+        loadingOverlay.classList.add("active");
+      };
+
+      window.onProgressHide = function () {
+        loadingOverlay.classList.remove("active");
+      };
+
       window.onFolderSelected = function (name) {
         folderNameLabel.textContent = name || "Selected Folder";
       };
 
       window.onPhotosAdded = function (arr) {
-        arr.forEach((p) => {
-          photos.push({ type: "uri", id: p.id, name: p.name, dataUrl: p.previewUrl });
-        });
+        arr.forEach((p) => photos.push({ type: "uri", id: p.id, name: p.name, dataUrl: p.previewUrl }));
         renderMedia();
       };
 
@@ -351,37 +437,36 @@
       };
 
       window.onNativeError = function (msg) {
+        window.onProgressHide();
         showStatus(msg, false);
       };
 
       window.onExportSuccess = function (summary) {
         exportBtn.disabled = false;
-        exportBtn.textContent = "💾 Export Listing to Folder";
+        exportBtn.textContent = "💾 Save & Export to Folder";
         showStatus("✓ Saved cleanly to: " + summary, true);
       };
 
       window.onExportError = function (msg) {
         exportBtn.disabled = false;
-        exportBtn.textContent = "💾 Export Listing to Folder";
+        exportBtn.textContent = "💾 Save & Export to Folder";
         showStatus("Export error: " + msg, false);
       };
 
       // Buttons
-      document.getElementById("pickFolderBtn").addEventListener("click", () => {
-        if (hasBridge) AndroidBridge.pickExportFolder();
+      document.getElementById("pickFolderBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickExportFolder());
+      document.getElementById("pickPhotosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickImagesFromPhone());
+      document.getElementById("camPhotoBtn").addEventListener("click", () => hasBridge && AndroidBridge.takePhotoWithCamera());
+      document.getElementById("pickVideosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickVideosFromPhone());
+      document.getElementById("camVideoBtn").addEventListener("click", () => hasBridge && AndroidBridge.recordVideoWithCamera());
+
+      document.getElementById("sendWaMediaBtn").addEventListener("click", () => {
+        if (hasBridge) AndroidBridge.shareExportedViaWhatsApp(waTargetInput.value.trim());
       });
-      document.getElementById("pickPhotosBtn").addEventListener("click", () => {
-        if (hasBridge) AndroidBridge.pickImagesFromPhone();
+      document.getElementById("sendWaTextOnlyBtn").addEventListener("click", () => {
+        if (hasBridge) AndroidBridge.openWhatsAppTextOnly(waTargetInput.value.trim());
       });
-      document.getElementById("camPhotoBtn").addEventListener("click", () => {
-        if (hasBridge) AndroidBridge.takePhotoWithCamera();
-      });
-      document.getElementById("pickVideosBtn").addEventListener("click", () => {
-        if (hasBridge) AndroidBridge.pickVideosFromPhone();
-      });
-      document.getElementById("camVideoBtn").addEventListener("click", () => {
-        if (hasBridge) AndroidBridge.recordVideoWithCamera();
-      });
+      document.getElementById("nextListingBtn").addEventListener("click", resetAllForm);
 
       useGpsBtn.addEventListener("click", () => {
         if (!hasBridge) return;
@@ -405,17 +490,10 @@
       });
 
       document.getElementById("clearFormBtn").addEventListener("click", () => {
-        if (!confirm("Clear form for a new listing?")) return;
-        document.getElementById("listingForm").reset();
-        fieldPriceNumeric.value = "0";
-        photos = [];
-        videos = [];
-        if (hasBridge) AndroidBridge.clearAllMedia();
-        renderMedia();
-        statusBanner.className = "status-banner";
+        if (confirm("Clear form for a new listing?")) resetAllForm();
       });
 
-      // Cover Flyer Generator
+      // Cover Flyer Generator using exact offline leo.jpeg logo
       function loadImg(src) {
         return new Promise((res, rej) => {
           const img = new Image();
@@ -452,14 +530,11 @@
       designCoverBtn.addEventListener("click", async () => {
         const plainPhotos = photos.filter((p) => !p.isCover);
         if (!plainPhotos.length) { showStatus("Add at least 1 photo first.", false); return; }
-        designCoverBtn.disabled = true;
-        designCoverBtn.textContent = "Designing...";
+        window.onProgressUpdate("Designing Cover Flyer", "Creating Leo Lands poster with your details...");
+
         try {
           const loaded = [];
           for (const p of plainPhotos.slice(0, 3)) loaded.push(await loadImg(p.dataUrl));
-
-          const svgXml = new XMLSerializer().serializeToString(document.querySelector("#logoIconBox svg"));
-          const logoImg = await loadImg("data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svgXml)).catch(() => null);
 
           const W = 1200, H = 900;
           const canvas = document.createElement("canvas");
@@ -470,9 +545,11 @@
           ctx.fillStyle = "#111827"; ctx.fillRect(0, 0, W, 92);
           ctx.fillStyle = "#f59e0b"; ctx.fillRect(0, 90, W, 4);
 
-          if (logoImg) {
+          if (brandLogoImg.complete && brandLogoImg.naturalWidth > 0) {
             ctx.fillStyle = "#fff"; roundRect(ctx, 26, 15, 62, 62, 12); ctx.fill();
-            ctx.drawImage(logoImg, 30, 19, 54, 54);
+            ctx.save(); roundRect(ctx, 28, 17, 58, 58, 10); ctx.clip();
+            ctx.drawImage(brandLogoImg, 28, 17, 58, 58);
+            ctx.restore();
           }
           ctx.fillStyle = "#fff"; ctx.font = "900 32px sans-serif"; ctx.fillText("LEO LANDS", 104, 50);
           ctx.fillStyle = "#fbbf24"; ctx.font = "700 16px sans-serif"; ctx.fillText("PROPERTIES & MARKETPLACE", 105, 74);
@@ -525,18 +602,16 @@
         } catch (err) {
           showStatus(err.message, false);
         } finally {
-          designCoverBtn.disabled = false;
-          designCoverBtn.textContent = "✨ Design Cover";
+          window.onProgressHide();
         }
       });
 
-      // Export to Android Folder
       document.getElementById("listingForm").addEventListener("submit", (e) => {
         e.preventDefault();
         if (!hasBridge) { showStatus("Run inside the Android app to export folders.", false); return; }
 
         exportBtn.disabled = true;
-        exportBtn.textContent = "Exporting files to folder...";
+        exportBtn.textContent = "Exporting...";
 
         const payload = {
           id: fieldId.value.trim(),
@@ -555,7 +630,6 @@
         AndroidBridge.exportListing(JSON.stringify(payload));
       });
 
-      // Load saved folder name on startup
       if (hasBridge) {
         const savedName = AndroidBridge.getSavedFolderName();
         if (savedName) folderNameLabel.textContent = savedName;
