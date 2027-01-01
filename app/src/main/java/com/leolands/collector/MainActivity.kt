@@ -31,6 +31,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.documentfile.provider.DocumentFile
 import net.lingala.zip4j.ZipFile
+import net.lingala.zip4j.exception.ZipException
 import net.lingala.zip4j.model.ZipParameters
 import net.lingala.zip4j.model.enums.AesKeyStrength
 import net.lingala.zip4j.model.enums.CompressionMethod
@@ -150,30 +151,32 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Dark Mode system bars + safe inset spacing
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.isAppearanceLightStatusBars = false
-        insetsController.isAppearanceLightNavigationBars = true
+        insetsController.isAppearanceLightNavigationBars = false
 
         val saved = prefs.getString("export_tree_uri", null)
         if (saved != null) exportTreeUri = Uri.parse(saved)
 
         val rootLayout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.parseColor("#F4F5F7"))
+            setBackgroundColor(Color.parseColor("#0B0F19"))
         }
 
         val statusBarSpacer = View(this).apply {
-            setBackgroundColor(Color.parseColor("#111827"))
+            setBackgroundColor(Color.parseColor("#090D16"))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0)
         }
 
         webView = WebView(this).apply {
+            setBackgroundColor(Color.parseColor("#0B0F19"))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
 
         val navBarSpacer = View(this).apply {
-            setBackgroundColor(Color.parseColor("#F4F5F7"))
+            setBackgroundColor(Color.parseColor("#0B0F19"))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0)
         }
 
@@ -336,12 +339,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun findOrCreateDir(parent: DocumentFile, name: String): DocumentFile {
-        return parent.findFile(name)?.takeIf { it.isDirectory }
-            ?: parent.createDirectory(name)
-            ?: throw IllegalStateException("Cannot create folder: $name")
-    }
-
     private fun copyUriToLocalFile(srcUri: Uri, destFile: File) {
         contentResolver.openInputStream(srcUri)?.use { input ->
             destFile.outputStream().use { out ->
@@ -370,10 +367,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun readTextFromDoc(file: DocumentFile): String {
-        return contentResolver.openInputStream(file.uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
-    }
-
     private fun naturalNumberPrefix(name: String?): Int {
         if (name == null) return Int.MAX_VALUE
         return name.substringBefore('.').toIntOrNull() ?: Int.MAX_VALUE
@@ -382,6 +375,19 @@ class MainActivity : AppCompatActivity() {
     data class StagedMedia(val localFile: File, val mime: String, val outName: String, val relPath: String)
 
     inner class AndroidBridge {
+
+        // Returns leo.jpeg as a base64 data URL so WebView <canvas> NEVER gets tainted!
+        @JavascriptInterface
+        fun getLogoDataUrl(): String {
+            return try {
+                assets.open("leo.jpeg").use { input ->
+                    val bytes = input.readBytes()
+                    "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                }
+            } catch (_: Exception) {
+                ""
+            }
+        }
 
         @JavascriptInterface
         fun getSavedFolderName(): String {
@@ -460,6 +466,7 @@ class MainActivity : AppCompatActivity() {
         fun clearAllMedia() {
             synchronized(pendingPhotos) { pendingPhotos.clear() }
             synchronized(pendingVideos) { pendingVideos.clear() }
+            File(cacheDir, "edit_extract").deleteRecursively()
         }
 
         @JavascriptInterface
@@ -473,88 +480,86 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Lists all exported .zip files inside the selected Export Folder
         @JavascriptInterface
-        fun listExportedListings() {
+        fun listExportedZips() {
             val treeUri = exportTreeUri
             if (treeUri == null) {
                 callJs("window.onNativeError('Please choose your Export Base Folder first.')")
                 return
             }
 
-            showProgress("Scanning Folders", "Reading saved listings from phone...")
+            showProgress("Scanning ZIP Files", "Looking for saved listing ZIPs...")
             Thread {
                 try {
                     val rootDir = DocumentFile.fromTreeUri(this@MainActivity, treeUri)
                         ?: throw IllegalStateException("Export folder is not accessible.")
                     val items = JSONArray()
-                    val dirs = rootDir.listFiles().filter { it.isDirectory }.sortedByDescending { it.lastModified() }
+                    val zipFiles = rootDir.listFiles()
+                        .filter { it.isFile && (it.name?.endsWith(".zip", ignoreCase = true) == true) }
+                        .sortedByDescending { it.lastModified() }
 
-                    for (dir in dirs) {
-                        val folderName = dir.name ?: continue
-                        val jsonFile = dir.findFile("listing.json")
-                        val txtFile = dir.findFile("details.txt")
-                        if (jsonFile == null && txtFile == null) continue
-
-                        var title = folderName
-                        var category = "Lands"
-                        var priceText = ""
-                        var location = ""
-                        var status = "Available"
-
-                        if (jsonFile != null) {
-                            try {
-                                val j = JSONObject(readTextFromDoc(jsonFile))
-                                title = j.optString("title", folderName)
-                                category = j.optString("category", "Lands")
-                                priceText = j.optString("priceText", "")
-                                location = j.optString("location", "")
-                                status = j.optString("status", "Available")
-                            } catch (_: Exception) {}
-                        }
-
-                        val imgCount = dir.findFile("images")?.listFiles()?.count { it.isFile } ?: 0
-                        val vidCount = dir.findFile("videos")?.listFiles()?.count { it.isFile } ?: 0
-
+                    val df = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
+                    for (zf in zipFiles) {
+                        val name = zf.name ?: continue
                         items.put(JSONObject().apply {
-                            put("folderName", folderName)
-                            put("title", title)
-                            put("category", category)
-                            put("priceText", priceText)
-                            put("location", location)
-                            put("status", status)
-                            put("imgCount", imgCount)
-                            put("vidCount", vidCount)
+                            put("zipName", name)
+                            put("sizeBytes", zf.length())
+                            put("modifiedText", df.format(Date(zf.lastModified())))
                         })
                     }
 
                     hideProgress()
-                    callJs("window.onFolderListLoaded($items)")
+                    callJs("window.onZipListLoaded($items)")
                 } catch (e: Exception) {
                     hideProgress()
-                    callJs("window.onNativeError(${JSONObject.quote(e.message ?: "Failed to read folders")})")
+                    callJs("window.onNativeError(${JSONObject.quote(e.message ?: "Failed to scan ZIP files")})")
                 }
             }.start()
         }
 
+        // Extracts chosen .zip into private cacheDir/edit_extract/, loads details & media into form
         @JavascriptInterface
-        fun loadExistingListing(folderName: String) {
+        fun loadExistingZip(zipName: String, zipPassword: String) {
             val treeUri = exportTreeUri ?: return
-            showProgress("Opening $folderName", "Loading details, photos & videos...")
+            showProgress("Extracting $zipName", "Decrypting & reading ZIP contents...")
             Thread {
                 try {
                     val rootDir = DocumentFile.fromTreeUri(this@MainActivity, treeUri)
                         ?: throw IllegalStateException("Export folder is not accessible.")
-                    val dir = rootDir.findFile(folderName)?.takeIf { it.isDirectory }
-                        ?: throw IllegalStateException("Folder $folderName not found.")
+                    val docZip = rootDir.findFile(zipName)?.takeIf { it.isFile }
+                        ?: throw IllegalStateException("ZIP file $zipName not found.")
+
+                    val extractRoot = File(cacheDir, "edit_extract").apply {
+                        deleteRecursively()
+                        mkdirs()
+                    }
+                    val tempZip = File(cacheDir, "temp_edit_input.zip").apply { delete() }
+                    copyUriToLocalFile(docZip.uri, tempZip)
+
+                    val zf = ZipFile(tempZip)
+                    if (zf.isEncrypted) {
+                        if (zipPassword.isEmpty()) {
+                            tempZip.delete()
+                            throw IllegalArgumentException("This ZIP is password-protected. Enter the ZIP Password above.")
+                        }
+                        zf.setPassword(zipPassword.toCharArray())
+                    }
+                    zf.extractAll(extractRoot.absolutePath)
+                    tempZip.delete()
+
+                    // Locate listing.json inside extracted folder
+                    val jsonFile = extractRoot.walkTopDown().firstOrNull { it.isFile && it.name == "listing.json" }
+                    val contentRoot = jsonFile?.parentFile ?: extractRoot.listFiles()?.firstOrNull { it.isDirectory } ?: extractRoot
 
                     synchronized(pendingPhotos) { pendingPhotos.clear() }
                     synchronized(pendingVideos) { pendingVideos.clear() }
 
                     val data = JSONObject()
-                    val jsonFile = dir.findFile("listing.json")
+                    val fallbackId = zipName.removeSuffix(".zip")
                     if (jsonFile != null) {
-                        val parsed = JSONObject(readTextFromDoc(jsonFile))
-                        data.put("id", parsed.optString("id", folderName))
+                        val parsed = JSONObject(jsonFile.readText(Charsets.UTF_8))
+                        data.put("id", parsed.optString("id", fallbackId))
                         data.put("category", parsed.optString("category", "Lands"))
                         data.put("title", parsed.optString("title", ""))
                         data.put("priceText", parsed.optString("priceText", ""))
@@ -564,53 +569,64 @@ class MainActivity : AppCompatActivity() {
                         data.put("mapUrl", parsed.optString("mapUrl", ""))
                         data.put("description", parsed.optString("description", ""))
                     } else {
-                        data.put("id", folderName)
+                        data.put("id", fallbackId)
                     }
 
+                    // Load photos from extracted images/
                     val imgArr = JSONArray()
-                    val imgFiles = (dir.findFile("images")?.listFiles()?.filter { it.isFile } ?: emptyList())
-                        .sortedWith(compareBy({ naturalNumberPrefix(it.name) }, { it.name ?: "" }))
+                    val imgFiles = (File(contentRoot, "images").listFiles()?.filter { it.isFile } ?: emptyList())
+                        .sortedWith(compareBy({ naturalNumberPrefix(it.name) }, { it.name }))
                     imgFiles.forEachIndexed { idx, f ->
-                        showProgress("Opening $folderName", "Loading photo ${idx + 1} of ${imgFiles.size}...")
+                        showProgress("Loading Photos", "Decoding photo ${idx + 1} of ${imgFiles.size}...")
                         val id = "p_" + UUID.randomUUID().toString().take(8)
-                        val name = f.name ?: "photo_${idx + 1}.jpg"
-                        val entry = MediaEntry(id, f.uri, name, f.length())
+                        val uri = Uri.fromFile(f)
+                        val entry = MediaEntry(id, uri, f.name, f.length())
                         synchronized(pendingPhotos) { pendingPhotos[id] = entry }
                         imgArr.put(JSONObject().apply {
                             put("id", id)
-                            put("name", name)
-                            put("previewUrl", createPreviewDataUrl(f.uri))
+                            put("name", f.name)
+                            put("previewUrl", createPreviewDataUrl(uri))
                         })
                     }
 
+                    // Load videos from extracted videos/
                     val vidArr = JSONArray()
-                    val vidFiles = (dir.findFile("videos")?.listFiles()?.filter { it.isFile } ?: emptyList())
-                        .sortedWith(compareBy({ naturalNumberPrefix(it.name) }, { it.name ?: "" }))
-                    vidFiles.forEachIndexed { idx, f ->
+                    val vidFiles = (File(contentRoot, "videos").listFiles()?.filter { it.isFile } ?: emptyList())
+                        .sortedWith(compareBy({ naturalNumberPrefix(it.name) }, { it.name }))
+                    vidFiles.forEach { f ->
                         val id = "v_" + UUID.randomUUID().toString().take(8)
-                        val name = f.name ?: "video_${idx + 1}.mp4"
-                        val entry = MediaEntry(id, f.uri, name, f.length())
+                        val uri = Uri.fromFile(f)
+                        val entry = MediaEntry(id, uri, f.name, f.length())
                         synchronized(pendingVideos) { pendingVideos[id] = entry }
                         vidArr.put(JSONObject().apply {
                             put("id", id)
-                            put("name", name)
-                            put("sizeBytes", entry.sizeBytes)
+                            put("name", f.name)
+                            put("sizeBytes", f.length())
                         })
                     }
 
                     data.put("photos", imgArr)
                     data.put("videos", vidArr)
-                    data.put("folderName", folderName)
+                    data.put("zipName", zipName)
 
                     hideProgress()
-                    callJs("window.onExistingListingLoaded($data)")
+                    callJs("window.onExistingZipLoaded($data)")
+                } catch (e: ZipException) {
+                    hideProgress()
+                    val msg = if (e.message?.contains("password", ignoreCase = true) == true) {
+                        "Wrong ZIP password! Check the ZIP Password box and try again."
+                    } else {
+                        e.message ?: "Failed to extract ZIP"
+                    }
+                    callJs("window.onNativeError(${JSONObject.quote(msg)})")
                 } catch (e: Exception) {
                     hideProgress()
-                    callJs("window.onNativeError(${JSONObject.quote(e.message ?: "Could not load folder")})")
+                    callJs("window.onNativeError(${JSONObject.quote(e.message ?: "Failed to open ZIP")})")
                 }
             }.start()
         }
 
+        // Exports ONLY <ID>.zip into Export Base Folder (deletes temporary folders & older zip if updating)
         @JavascriptInterface
         fun exportListing(jsonPayload: String) {
             val treeUri = exportTreeUri
@@ -631,8 +647,9 @@ class MainActivity : AppCompatActivity() {
                     val safeFolderId = rawId.replace(Regex("[\\\\/:*?\"<>|]"), "_")
                     val lowerFolder = safeFolderId.lowercase(Locale.US)
                     val zipPassword = obj.optString("zipPassword", "").trim()
+                    val oldZipName = obj.optString("oldZipName", "").trim()
 
-                    // Stage full folder structure locally in cacheDir/zip_stage/<safeFolderId>/
+                    // 1. Build folder privately in cacheDir/zip_stage/<safeFolderId>/
                     val stageRoot = File(cacheDir, "zip_stage").apply {
                         deleteRecursively()
                         mkdirs()
@@ -641,12 +658,12 @@ class MainActivity : AppCompatActivity() {
                     val stageImagesDir = File(stageFolder, "images").apply { mkdirs() }
                     val stageVideosDir = File(stageFolder, "videos").apply { mkdirs() }
 
-                    val stagedImages = mutableListOf<StagedMedia>()
-                    val stagedVideos = mutableListOf<StagedMedia>()
+                    val exportedImgPaths = JSONArray()
+                    val exportedVidPaths = JSONArray()
 
                     val photoOrder = obj.optJSONArray("photoOrder") ?: JSONArray()
                     for (i in 0 until photoOrder.length()) {
-                        showProgress("Staging Photos", "Preparing photo ${i + 1} of ${photoOrder.length()}...")
+                        showProgress("Packing Photos", "Adding photo ${i + 1} of ${photoOrder.length()}...")
                         val pObj = photoOrder.getJSONObject(i)
                         val type = pObj.optString("type")
                         val indexNum = i + 1
@@ -654,18 +671,16 @@ class MainActivity : AppCompatActivity() {
                             val b64 = pObj.optString("dataUrl").substringAfter("base64,", "")
                             val bytes = Base64.decode(b64, Base64.DEFAULT)
                             val outName = "$indexNum.jpg"
-                            val sf = File(stageImagesDir, outName).apply { writeBytes(bytes) }
-                            stagedImages.add(StagedMedia(sf, "image/jpeg", outName, "images/$lowerFolder/$outName"))
+                            File(stageImagesDir, outName).writeBytes(bytes)
+                            exportedImgPaths.put("images/$lowerFolder/$outName")
                         } else if (type == "uri") {
                             val mediaId = pObj.optString("id")
                             val entry = synchronized(pendingPhotos) { pendingPhotos[mediaId] } ?: continue
                             val ext = entry.name.substringAfterLast('.', "jpg").lowercase(Locale.US)
                                 .replace(Regex("[^a-z0-9]"), "").ifEmpty { "jpg" }
-                            val mime = contentResolver.getType(entry.uri) ?: "image/$ext"
                             val outName = "$indexNum.$ext"
-                            val sf = File(stageImagesDir, outName)
-                            copyUriToLocalFile(entry.uri, sf)
-                            stagedImages.add(StagedMedia(sf, mime, outName, "images/$lowerFolder/$outName"))
+                            copyUriToLocalFile(entry.uri, File(stageImagesDir, outName))
+                            exportedImgPaths.put("images/$lowerFolder/$outName")
                         }
                     }
 
@@ -674,19 +689,13 @@ class MainActivity : AppCompatActivity() {
                         val vId = videoIds.getString(i)
                         val entry = synchronized(pendingVideos) { pendingVideos[vId] } ?: continue
                         val mb = String.format(Locale.US, "%.1f MB", entry.sizeBytes / (1024.0 * 1024.0))
-                        showProgress("Staging Videos", "Preparing video ${i + 1} of ${videoIds.length()} ($mb)...")
+                        showProgress("Packing Videos", "Adding video ${i + 1} of ${videoIds.length()} ($mb)...")
                         val ext = entry.name.substringAfterLast('.', "mp4").lowercase(Locale.US)
                             .replace(Regex("[^a-z0-9]"), "").ifEmpty { "mp4" }
-                        val mime = contentResolver.getType(entry.uri) ?: "video/mp4"
-                        val outName = "${i + 1}.$ext"
-                        val sf = File(stageVideosDir, outName)
-                        copyUriToLocalFile(entry.uri, sf)
-                        stagedVideos.add(StagedMedia(sf, mime, outName, "videos/$lowerFolder/$outName"))
+                            val outName = "${i + 1}.$ext"
+                        copyUriToLocalFile(entry.uri, File(stageVideosDir, outName))
+                        exportedVidPaths.put("videos/$lowerFolder/$outName")
                     }
-
-                    // Build details.txt & listing.json inside stageFolder
-                    val exportedImgPaths = JSONArray().apply { stagedImages.forEach { put(it.relPath) } }
-                    val exportedVidPaths = JSONArray().apply { stagedVideos.forEach { put(it.relPath) } }
 
                     val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
                     val detailsTxt = buildString {
@@ -720,23 +729,10 @@ class MainActivity : AppCompatActivity() {
                     }
                     File(stageFolder, "listing.json").writeText(listingJson.toString(2), Charsets.UTF_8)
 
-                    // 1. Save editable folder on phone (<BaseFolder>/<safeFolderId>/)
-                    showProgress("Saving Folder", "Writing $safeFolderId folder to phone...")
-                    val listingDir = findOrCreateDir(rootDir, safeFolderId)
-                    val imagesDir = findOrCreateDir(listingDir, "images")
-                    val videosDir = findOrCreateDir(listingDir, "videos")
-                    imagesDir.listFiles().forEach { it.delete() }
-                    videosDir.listFiles().forEach { it.delete() }
-
-                    stagedImages.forEach { copyLocalFileToDoc(imagesDir, it.mime, it.outName, it.localFile) }
-                    stagedVideos.forEach { copyLocalFileToDoc(videosDir, it.mime, it.outName, it.localFile) }
-                    copyLocalFileToDoc(listingDir, "text/plain", "details.txt", File(stageFolder, "details.txt"))
-                    copyLocalFileToDoc(listingDir, "application/json", "listing.json", File(stageFolder, "listing.json"))
-
-                    // 2. Create Encrypted ZIP (<safeFolderId>.zip) in share cache AND save to <BaseFolder>
+                    // 2. Compress & encrypt into <safeFolderId>.zip
                     showProgress(
                         if (zipPassword.isNotEmpty()) "Encrypting ZIP" else "Creating ZIP",
-                        "Packing $safeFolderId.zip (${stagedImages.size} photos, ${stagedVideos.size} videos)..."
+                        "Compressing $safeFolderId.zip..."
                     )
                     val shareDir = File(cacheDir, "share").apply {
                         deleteRecursively()
@@ -756,15 +752,22 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
 
-                    val zf = if (zipPassword.isNotEmpty()) {
-                        ZipFile(localZipFile, zipPassword.toCharArray())
-                    } else {
-                        ZipFile(localZipFile)
-                    }
+                    val zf = if (zipPassword.isNotEmpty()) ZipFile(localZipFile, zipPassword.toCharArray()) else ZipFile(localZipFile)
                     zf.use { it.addFolder(stageFolder, zipParams) }
 
-                    showProgress("Saving ZIP", "Saving $zipFileName to export folder...")
+                    // 3. Remove any older zip & any leftover unpacked folder; keep ONLY the new .zip!
+                    showProgress("Saving ZIP", "Saving $zipFileName & removing temporary folders...")
+                    if (oldZipName.isNotEmpty()) {
+                        rootDir.findFile(oldZipName)?.delete()
+                    }
+                    rootDir.findFile(zipFileName)?.delete()
+                    rootDir.findFile(safeFolderId)?.takeIf { it.isDirectory }?.delete()
+
                     copyLocalFileToDoc(rootDir, "application/zip", zipFileName, localZipFile)
+
+                    // Clean up staging & edit extraction folders completely
+                    stageRoot.deleteRecursively()
+                    File(cacheDir, "edit_extract").deleteRecursively()
 
                     lastShareZipUri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", localZipFile)
                     lastShareText = detailsTxt.trim()
