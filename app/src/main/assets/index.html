@@ -34,11 +34,11 @@
       z-index: 20;
       background: var(--ink);
       color: #fff;
-      padding: 12px 16px;
+      padding: 12px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      gap: 8px;
     }
 
     .brand { display: flex; align-items: center; gap: 10px; }
@@ -47,8 +47,10 @@
       overflow: hidden; display: grid; place-items: center; flex-shrink: 0;
     }
     .brand-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .brand-title { font-weight: 900; font-size: 1.08rem; line-height: 1.1; }
-    .brand-sub { font-size: 0.72rem; color: #fbbf24; font-weight: 600; }
+    .brand-title { font-weight: 900; font-size: 1.05rem; line-height: 1.1; }
+    .brand-sub { font-size: 0.7rem; color: #fbbf24; font-weight: 600; }
+
+    .topbar-btns { display: flex; gap: 6px; }
 
     .container { max-width: 680px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
 
@@ -75,13 +77,16 @@
       font-size: 0.9rem; background: #fff; font-weight: 700;
     }
 
+    .editing-pill {
+      background: #dbeafe; border: 1px solid #93c5fd; color: #1e40af; border-radius: 10px;
+      padding: 9px 12px; font-size: 0.86rem; font-weight: 700;
+      display: none; align-items: center; justify-content: space-between; gap: 8px;
+    }
+    .editing-pill.active { display: flex; }
+
     .card {
-      background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 14px;
-      display: grid;
-      gap: 12px;
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 14px; display: grid; gap: 12px;
     }
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
@@ -104,17 +109,18 @@
     .btn:disabled { opacity: 0.6; }
     .btn-primary { background: var(--ink); color: #fff; }
     .btn-success { background: var(--success); color: #fff; padding: 14px; font-size: 1rem; }
-    .btn-whatsapp { background: var(--whatsapp); color: #fff; padding: 12px; font-size: 0.94rem; }
+    .btn-whatsapp { background: var(--whatsapp); color: #fff; padding: 11px; font-size: 0.9rem; }
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-light { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; }
     .btn-sm { padding: 8px 11px; font-size: 0.82rem; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .cover-box {
       background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px;
-      padding: 10px; display: grid; gap: 8px; font-size: 0.82rem; color: #78350f;
+      padding: 10px; display: flex; flex-wrap: wrap; justify-content: space-between;
+      align-items: center; gap: 8px; font-size: 0.82rem; color: #78350f;
     }
-    .check-inline { display: flex; align-items: center; gap: 6px; font-size: 0.82rem; }
 
     .preview-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
     .preview-item {
@@ -139,46 +145,62 @@
     }
     .status-banner.ok { display: grid; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
     .status-banner.err { display: grid; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .countdown-box {
+      background: #ffffff; border: 1px solid #86efac; border-radius: 10px;
+      padding: 10px 12px; color: var(--ink); display: grid; gap: 8px;
+    }
+    .countdown-msg { font-size: 0.88rem; font-weight: 700; }
+    .countdown-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .share-actions { display: grid; gap: 8px; }
+    .share-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+    /* Saved Folders Picker Modal */
+    .modal-backdrop {
+      position: fixed; inset: 0; z-index: 150; background: rgba(17, 24, 39, 0.78);
+      backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 14px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-box {
+      background: #fff; width: 100%; max-width: 520px; max-height: 86vh; border-radius: 14px;
+      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+    }
+    .modal-head {
+      padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex;
+      align-items: center; justify-content: space-between; font-weight: 800; font-size: 1rem;
+    }
+    .modal-close {
+      width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--bg);
+      font-size: 20px; cursor: pointer;
+    }
+    .folder-list { padding: 12px; overflow-y: auto; display: grid; gap: 8px; }
+    .folder-item {
+      border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
+      display: grid; gap: 4px; cursor: pointer; background: #fff; text-align: left;
+    }
+    .folder-item:active { background: #f3f4f6; }
+    .folder-item-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.92rem; color: var(--ink); }
+    .folder-item-sub { font-size: 0.8rem; color: var(--muted); }
 
     /* Fullscreen Loading Overlay */
     .loading-overlay {
-      position: fixed;
-      inset: 0;
-      z-index: 200;
-      background: rgba(17, 24, 39, 0.84);
-      backdrop-filter: blur(4px);
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 20px;
+      position: fixed; inset: 0; z-index: 200; background: rgba(17, 24, 39, 0.84);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 20px;
     }
     .loading-overlay.active { display: flex; }
     .loading-box {
-      background: #ffffff;
-      width: 100%;
-      max-width: 340px;
-      border-radius: 16px;
-      padding: 24px 20px;
-      text-align: center;
-      display: grid;
-      gap: 12px;
-      justify-items: center;
+      background: #ffffff; width: 100%; max-width: 340px; border-radius: 16px;
+      padding: 24px 20px; text-align: center; display: grid; gap: 12px; justify-items: center;
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
     }
     .spinner {
-      width: 46px;
-      height: 46px;
-      border: 4px solid #e5e7eb;
-      border-top-color: var(--accent);
-      border-radius: 50%;
-      animation: spin 0.8s linear infinite;
+      width: 46px; height: 46px; border: 4px solid #e5e7eb; border-top-color: var(--accent);
+      border-radius: 50%; animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
     .loading-title { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
     .loading-detail { font-size: 0.88rem; color: var(--muted); }
 
-    @media (max-width: 480px) { .row-2 { grid-template-columns: 1fr; } }
+    @media (max-width: 480px) { .row-2, .share-row-2 { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -189,11 +211,14 @@
         <img id="brandLogoImg" src="leo.jpeg" alt="Leo Lands" />
       </div>
       <div>
-        <div class="brand-title">Leo Lands Collector</div>
-        <div class="brand-sub">Offline Folder + WhatsApp</div>
+        <div class="brand-title">Leo Lands</div>
+        <div class="brand-sub">Folder + WhatsApp</div>
       </div>
     </div>
-    <button type="button" class="btn btn-light btn-sm" id="clearFormBtn">New / Clear</button>
+    <div class="topbar-btns">
+      <button type="button" class="btn btn-ghost btn-sm" id="openExistingBtn">📂 Update Old</button>
+      <button type="button" class="btn btn-light btn-sm" id="clearFormBtn">New</button>
+    </div>
   </header>
 
   <main class="container">
@@ -211,13 +236,30 @@
       </div>
     </section>
 
-    <!-- Status + Direct WhatsApp Share Panel -->
+    <div class="editing-pill" id="editingBanner">
+      <span>✏️ Updating Folder: <strong id="editingFolderName"></strong></span>
+      <button type="button" class="btn btn-light btn-sm" id="cancelEditBtn">Start New</button>
+    </div>
+
+    <!-- Status + Countdown + WhatsApp Share Panel -->
     <div id="statusBanner" class="status-banner">
       <div id="statusText" style="font-weight:700;"></div>
+
+      <div id="countdownBox" class="countdown-box" style="display:none;">
+        <div class="countdown-msg" id="countdownMsg">Clearing form for next listing in 5s...</div>
+        <div class="countdown-btns">
+          <button type="button" class="btn btn-light btn-sm" id="keepEditBtn">✏️ Keep &amp; Edit</button>
+          <button type="button" class="btn btn-primary btn-sm" id="clearNowBtn">🧹 Clear Now</button>
+        </div>
+      </div>
+
       <div id="shareActions" class="share-actions" style="display:none;">
-        <button type="button" class="btn btn-whatsapp" id="sendWaMediaBtn">📲 Send Photos, Videos &amp; Details via WhatsApp</button>
-        <button type="button" class="btn btn-light btn-sm" id="sendWaTextOnlyBtn">💬 Open Exact Chat &amp; Send Text Only</button>
-        <button type="button" class="btn btn-primary btn-sm" id="nextListingBtn">➕ Clear &amp; Add Next Listing</button>
+        <div class="share-row-2">
+          <button type="button" class="btn btn-whatsapp" id="sendWaPhotosBtn">📸 Send Photos + Details</button>
+          <button type="button" class="btn btn-whatsapp" id="sendWaVideosBtn">🎥 Send Videos + Details</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="sendWaAllBtn">📲 Send Photos &amp; Videos Together</button>
+        <button type="button" class="btn btn-light btn-sm" id="sendWaTextOnlyBtn">💬 Open Exact Number Chat (Text Only)</button>
       </div>
     </div>
 
@@ -284,18 +326,13 @@
       <div class="field">
         <label>Photos (Saved to /images/)</label>
         <div class="btn-row">
-          <button type="button" class="btn btn-light btn-sm" id="pickPhotosBtn">📁 Choose from Phone</button>
-          <button type="button" class="btn btn-light btn-sm" id="camPhotoBtn">📷 Take Real-Time Photo</button>
+          <button type="button" class="btn btn-light btn-sm" id="pickGalleryPhotosBtn">🖼️ Gallery / Albums</button>
+          <button type="button" class="btn btn-light btn-sm" id="pickFolderPhotosBtn">📂 Browse Folders</button>
+          <button type="button" class="btn btn-light btn-sm" id="camPhotoBtn">📷 Camera</button>
         </div>
         <div class="cover-box" style="margin-top:6px;">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
-            <span><strong>Auto Cover Flyer:</strong> Design branded cover with your Leo logo &amp; details</span>
-            <button type="button" class="btn btn-accent btn-sm" id="designCoverBtn">✨ Design Cover</button>
-          </div>
-          <label class="check-inline">
-            <input type="checkbox" id="keepPlainChk" />
-            <span>Also keep plain Photo #1</span>
-          </label>
+          <span><strong>Auto Cover Flyer:</strong> Creates a separate Cover Poster (#1) and keeps all original photos intact.</span>
+          <button type="button" class="btn btn-accent btn-sm" id="designCoverBtn">✨ Design Cover</button>
         </div>
         <div class="preview-list" id="photoPreviewList"></div>
       </div>
@@ -303,8 +340,9 @@
       <div class="field">
         <label>Videos (Saved to /videos/)</label>
         <div class="btn-row">
-          <button type="button" class="btn btn-light btn-sm" id="pickVideosBtn">📁 Choose from Phone</button>
-          <button type="button" class="btn btn-light btn-sm" id="camVideoBtn">🎥 Record Real-Time Video</button>
+          <button type="button" class="btn btn-light btn-sm" id="pickGalleryVideosBtn">🎞️ Video Gallery</button>
+          <button type="button" class="btn btn-light btn-sm" id="pickFolderVideosBtn">📂 Browse Folders</button>
+          <button type="button" class="btn btn-light btn-sm" id="camVideoBtn">🎥 Record Video</button>
         </div>
         <div class="preview-list" id="videoPreviewList"></div>
       </div>
@@ -313,7 +351,16 @@
     </form>
   </main>
 
-  <!-- Fullscreen Loading Screen -->
+  <div class="modal-backdrop" id="foldersModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>Update Previous Folder</span>
+        <button type="button" class="modal-close" id="foldersCloseBtn">&times;</button>
+      </div>
+      <div class="folder-list" id="foldersList"></div>
+    </div>
+  </div>
+
   <div class="loading-overlay" id="loadingOverlay">
     <div class="loading-box">
       <div class="spinner"></div>
@@ -327,16 +374,30 @@
       const hasBridge = typeof window.AndroidBridge !== "undefined";
       let photos = [];
       let videos = [];
+      let editingFolder = null;
+      let clearTimer = null;
+      let clearSecondsLeft = 0;
 
       const brandLogoImg = document.getElementById("brandLogoImg");
       const folderNameLabel = document.getElementById("folderNameLabel");
       const waTargetInput = document.getElementById("waTargetInput");
+      const editingBanner = document.getElementById("editingBanner");
+      const editingFolderName = document.getElementById("editingFolderName");
       const statusBanner = document.getElementById("statusBanner");
       const statusText = document.getElementById("statusText");
+      const countdownBox = document.getElementById("countdownBox");
+      const countdownMsg = document.getElementById("countdownMsg");
+      const keepEditBtn = document.getElementById("keepEditBtn");
+      const clearNowBtn = document.getElementById("clearNowBtn");
       const shareActions = document.getElementById("shareActions");
+      const sendWaPhotosBtn = document.getElementById("sendWaPhotosBtn");
+      const sendWaVideosBtn = document.getElementById("sendWaVideosBtn");
+      const sendWaAllBtn = document.getElementById("sendWaAllBtn");
       const loadingOverlay = document.getElementById("loadingOverlay");
       const loadingTitle = document.getElementById("loadingTitle");
       const loadingDetail = document.getElementById("loadingDetail");
+      const foldersModal = document.getElementById("foldersModal");
+      const foldersList = document.getElementById("foldersList");
 
       const fieldId = document.getElementById("fieldId");
       const fieldCategory = document.getElementById("fieldCategory");
@@ -347,46 +408,82 @@
       const fieldStatus = document.getElementById("fieldStatus");
       const fieldMapUrl = document.getElementById("fieldMapUrl");
       const fieldDescription = document.getElementById("fieldDescription");
-      const keepPlainChk = document.getElementById("keepPlainChk");
       const photoPreviewList = document.getElementById("photoPreviewList");
       const videoPreviewList = document.getElementById("videoPreviewList");
       const exportBtn = document.getElementById("exportBtn");
       const useGpsBtn = document.getElementById("useGpsBtn");
       const designCoverBtn = document.getElementById("designCoverBtn");
 
-      // Load saved WhatsApp target number
       const savedWa = localStorage.getItem("leo_wa_target");
       if (savedWa) waTargetInput.value = savedWa;
       waTargetInput.addEventListener("input", () => {
         localStorage.setItem("leo_wa_target", waTargetInput.value.trim());
       });
 
-      function showStatus(msg, isOk) {
-        statusText.textContent = msg;
-        shareActions.style.display = isOk ? "grid" : "none";
-        statusBanner.className = "status-banner " + (isOk ? "ok" : "err");
-        window.scrollTo({ top: 0, behavior: "smooth" });
+      function stopCountdown() {
+        if (clearTimer) { clearInterval(clearTimer); clearTimer = null; }
+        countdownBox.style.display = "none";
       }
 
-      function resetAllForm() {
+      function clearFormFieldsOnly() {
         document.getElementById("listingForm").reset();
         fieldPriceNumeric.value = "0";
+        editingFolder = null;
+        editingBanner.classList.remove("active");
+        fieldId.readOnly = false;
+        exportBtn.textContent = "💾 Save & Export to Folder";
         photos = [];
         videos = [];
         if (hasBridge) AndroidBridge.clearAllMedia();
         renderMedia();
+      }
+
+      function resetAllForm() {
+        stopCountdown();
+        clearFormFieldsOnly();
         statusBanner.className = "status-banner";
+        shareActions.style.display = "none";
+      }
+
+      function startAutoClearCountdown(summary) {
+        stopCountdown();
+        clearSecondsLeft = 5;
+        countdownBox.style.display = "grid";
+        countdownMsg.textContent = `Clearing form for next listing in ${clearSecondsLeft}s... (Edit or Clear?)`;
+
+        clearTimer = setInterval(() => {
+          clearSecondsLeft--;
+          if (clearSecondsLeft <= 0) {
+            stopCountdown();
+            clearFormFieldsOnly();
+            statusText.textContent = `✓ Saved (${summary}) & cleared for next listing!`;
+          } else {
+            countdownMsg.textContent = `Clearing form for next listing in ${clearSecondsLeft}s... (Edit or Clear?)`;
+          }
+        }, 1000);
+      }
+
+      function showError(msg) {
+        stopCountdown();
+        statusText.textContent = msg;
+        shareActions.style.display = "none";
+        statusBanner.className = "status-banner err";
+        window.scrollTo({ top: 0, behavior: "smooth" });
       }
 
       function formatMB(bytes) {
         return (bytes / (1024 * 1024)).toFixed(1) + " MB";
       }
 
+      function escapeHtml(s) {
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+
       function renderMedia() {
         photoPreviewList.innerHTML = photos.map((p, idx) => `
           <div class="preview-item">
             <img src="${p.dataUrl}" />
-            ${idx === 0 ? '<span class="cover-tag">COVER</span>' : ""}
+            ${p.isCover ? '<span class="cover-tag">COVER</span>' : (idx === 0 ? '<span class="cover-tag">1st</span>' : "")}
             <button type="button" class="remove-btn" data-kind="photo" data-idx="${idx}">&times;</button>
           </div>
         `).join("");
@@ -415,7 +512,7 @@
       };
 
       window.onPhotosAdded = function (arr) {
-        arr.forEach((p) => photos.push({ type: "uri", id: p.id, name: p.name, dataUrl: p.previewUrl }));
+        arr.forEach((p) => photos.push({ type: "uri", id: p.id, name: p.name, dataUrl: p.previewUrl, isCover: false }));
         renderMedia();
       };
 
@@ -433,40 +530,115 @@
       window.onGpsError = function (msg) {
         useGpsBtn.disabled = false;
         useGpsBtn.textContent = "📍 Use My GPS";
-        showStatus(msg, false);
+        showError(msg);
       };
 
       window.onNativeError = function (msg) {
         window.onProgressHide();
-        showStatus(msg, false);
+        showError(msg);
       };
 
-      window.onExportSuccess = function (summary) {
+      window.onExportSuccess = function (summary, photoCount, videoCount) {
         exportBtn.disabled = false;
-        exportBtn.textContent = "💾 Save & Export to Folder";
-        showStatus("✓ Saved cleanly to: " + summary, true);
+        exportBtn.textContent = editingFolder ? "💾 Save Updated Folder" : "💾 Save & Export to Folder";
+        statusText.textContent = (editingFolder ? "✓ Folder updated: " : "✓ Saved cleanly to: ") + summary;
+
+        sendWaPhotosBtn.style.display = photoCount > 0 ? "inline-flex" : "none";
+        sendWaVideosBtn.style.display = videoCount > 0 ? "inline-flex" : "none";
+        sendWaAllBtn.style.display = (photoCount > 0 && videoCount > 0) ? "inline-flex" : "none";
+
+        shareActions.style.display = "grid";
+        statusBanner.className = "status-banner ok";
+        window.scrollTo({ top: 0, behavior: "smooth" });
+        startAutoClearCountdown(summary);
       };
 
       window.onExportError = function (msg) {
         exportBtn.disabled = false;
-        exportBtn.textContent = "💾 Save & Export to Folder";
-        showStatus("Export error: " + msg, false);
+        exportBtn.textContent = editingFolder ? "💾 Save Updated Folder" : "💾 Save & Export to Folder";
+        showError("Export error: " + msg);
+      };
+
+      window.onFolderListLoaded = function (items) {
+        if (!items.length) {
+          foldersList.innerHTML = `<div style="padding:20px; text-align:center; color:#6b7280;">No previously exported folders found yet.</div>`;
+        } else {
+          foldersList.innerHTML = items.map((it) => `
+            <button type="button" class="folder-item" data-folder="${escapeHtml(it.folderName)}">
+              <div class="folder-item-top">
+                <span>${escapeHtml(it.folderName)} — ${escapeHtml(it.status)}</span>
+                <span>${escapeHtml(it.priceText || "")}</span>
+              </div>
+              <div class="folder-item-sub">${escapeHtml(it.title)} (${escapeHtml(it.location)}) · ${it.imgCount} photos, ${it.vidCount} videos</div>
+            </button>
+          `).join("");
+        }
+        foldersModal.classList.add("open");
+      };
+
+      window.onExistingListingLoaded = function (d) {
+        foldersModal.classList.remove("open");
+        stopCountdown();
+        statusBanner.className = "status-banner";
+        shareActions.style.display = "none";
+
+        editingFolder = d.folderName;
+        editingFolderName.textContent = d.folderName;
+        editingBanner.classList.add("active");
+
+        fieldId.value = d.id || d.folderName;
+        fieldId.readOnly = true;
+        fieldCategory.value = d.category || "Lands";
+        fieldTitle.value = d.title || "";
+        fieldPriceText.value = d.priceText || "";
+        fieldPriceNumeric.value = d.priceNumeric || 0;
+        fieldLocation.value = d.location || "";
+        fieldStatus.value = d.status || "Available";
+        fieldMapUrl.value = d.mapUrl || "";
+        fieldDescription.value = d.description || "";
+
+        photos = (d.photos || []).map((p) => ({
+          type: "uri", id: p.id, name: p.name, dataUrl: p.previewUrl, isCover: false
+        }));
+        videos = d.videos || [];
+        renderMedia();
+
+        exportBtn.textContent = "💾 Save Updated Folder";
+        window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
       // Buttons
       document.getElementById("pickFolderBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickExportFolder());
-      document.getElementById("pickPhotosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickImagesFromPhone());
+      document.getElementById("openExistingBtn").addEventListener("click", () => hasBridge && AndroidBridge.listExportedListings());
+      document.getElementById("foldersCloseBtn").addEventListener("click", () => foldersModal.classList.remove("open"));
+      foldersModal.addEventListener("click", (e) => {
+        if (e.target === foldersModal) foldersModal.classList.remove("open");
+        const item = e.target.closest(".folder-item");
+        if (item && hasBridge) AndroidBridge.loadExistingListing(item.dataset.folder);
+      });
+
+      document.getElementById("pickGalleryPhotosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickImagesFromGallery());
+      document.getElementById("pickFolderPhotosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickImagesFromFolders());
       document.getElementById("camPhotoBtn").addEventListener("click", () => hasBridge && AndroidBridge.takePhotoWithCamera());
-      document.getElementById("pickVideosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickVideosFromPhone());
+
+      document.getElementById("pickGalleryVideosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickVideosFromGallery());
+      document.getElementById("pickFolderVideosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickVideosFromFolders());
       document.getElementById("camVideoBtn").addEventListener("click", () => hasBridge && AndroidBridge.recordVideoWithCamera());
 
-      document.getElementById("sendWaMediaBtn").addEventListener("click", () => {
-        if (hasBridge) AndroidBridge.shareExportedViaWhatsApp(waTargetInput.value.trim());
+      keepEditBtn.addEventListener("click", () => {
+        stopCountdown();
+        statusText.textContent = "✓ Kept form data — you can continue editing and save again.";
       });
+      clearNowBtn.addEventListener("click", resetAllForm);
+      document.getElementById("cancelEditBtn").addEventListener("click", resetAllForm);
+
+      sendWaPhotosBtn.addEventListener("click", () => { stopCountdown(); hasBridge && AndroidBridge.sharePhotosViaWhatsApp(); });
+      sendWaVideosBtn.addEventListener("click", () => { stopCountdown(); hasBridge && AndroidBridge.shareVideosViaWhatsApp(); });
+      sendWaAllBtn.addEventListener("click", () => { stopCountdown(); hasBridge && AndroidBridge.shareAllViaWhatsApp(); });
       document.getElementById("sendWaTextOnlyBtn").addEventListener("click", () => {
-        if (hasBridge) AndroidBridge.openWhatsAppTextOnly(waTargetInput.value.trim());
+        stopCountdown();
+        hasBridge && AndroidBridge.openWhatsAppTextOnly(waTargetInput.value.trim());
       });
-      document.getElementById("nextListingBtn").addEventListener("click", resetAllForm);
 
       useGpsBtn.addEventListener("click", () => {
         if (!hasBridge) return;
@@ -493,13 +665,10 @@
         if (confirm("Clear form for a new listing?")) resetAllForm();
       });
 
-      // Cover Flyer Generator using exact offline leo.jpeg logo
+      // Cover Flyer Generator (keeps ALL original photos separately)
       function loadImg(src) {
         return new Promise((res, rej) => {
-          const img = new Image();
-          img.onload = () => res(img);
-          img.onerror = rej;
-          img.src = src;
+          const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src;
         });
       }
       function drawCoverFit(ctx, img, x, y, w, h) {
@@ -529,8 +698,8 @@
 
       designCoverBtn.addEventListener("click", async () => {
         const plainPhotos = photos.filter((p) => !p.isCover);
-        if (!plainPhotos.length) { showStatus("Add at least 1 photo first.", false); return; }
-        window.onProgressUpdate("Designing Cover Flyer", "Creating Leo Lands poster with your details...");
+        if (!plainPhotos.length) { showError("Add at least 1 photo first."); return; }
+        window.onProgressUpdate("Designing Cover Flyer", "Creating separate Cover Poster (keeping originals)...");
 
         try {
           const loaded = [];
@@ -590,17 +759,10 @@
 
           const coverDataUrl = canvas.toDataURL("image/jpeg", 0.9);
           photos = photos.filter((p) => !p.isCover);
-          if (!keepPlainChk.checked && plainPhotos[0]) {
-            const idx = photos.indexOf(plainPhotos[0]);
-            if (idx !== -1) {
-              if (hasBridge && plainPhotos[0].id) AndroidBridge.removePhoto(plainPhotos[0].id);
-              photos.splice(idx, 1);
-            }
-          }
           photos.unshift({ type: "dataUrl", dataUrl: coverDataUrl, isCover: true, name: "cover.jpg" });
           renderMedia();
         } catch (err) {
-          showStatus(err.message, false);
+          showError(err.message);
         } finally {
           window.onProgressHide();
         }
@@ -608,8 +770,9 @@
 
       document.getElementById("listingForm").addEventListener("submit", (e) => {
         e.preventDefault();
-        if (!hasBridge) { showStatus("Run inside the Android app to export folders.", false); return; }
+        if (!hasBridge) { showError("Run inside the Android app to export folders."); return; }
 
+        stopCountdown();
         exportBtn.disabled = true;
         exportBtn.textContent = "Exporting...";
 
