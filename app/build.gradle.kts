@@ -36,4 +36,5 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.documentfile:documentfile:1.0.1")
+    implementation("net.lingala.zip4j:zip4j:2.12.0")
 }
