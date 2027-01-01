@@ -3,19 +3,21 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leo Lands — Offline Collector</title>
+  <title>Leo Lands — Dark ZIP Collector</title>
   <style>
     :root {
-      --bg: #f4f5f7;
-      --surface: #ffffff;
-      --ink: #111827;
-      --text: #1f2937;
-      --muted: #6b7280;
-      --border: #dcdfe6;
-      --accent: #d97706;
-      --success: #15803d;
+      --bg: #0b0f19;
+      --surface: #111827;
+      --surface-2: #1f2937;
+      --input-bg: #0f172a;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --border: #374151;
+      --accent: #f59e0b;
+      --accent-dark: #b45309;
+      --success: #16a34a;
       --whatsapp: #25d366;
-      --danger: #dc2626;
+      --danger: #ef4444;
       --radius: 12px;
     }
 
@@ -25,15 +27,16 @@
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
-      padding-bottom: 36px;
+      padding-bottom: 40px;
+      color-scheme: dark;
     }
 
     .topbar {
       position: sticky;
       top: 0;
       z-index: 20;
-      background: var(--ink);
-      color: #fff;
+      background: #090d16;
+      border-bottom: 1px solid var(--border);
       padding: 12px 14px;
       display: flex;
       align-items: center;
@@ -47,16 +50,16 @@
       overflow: hidden; display: grid; place-items: center; flex-shrink: 0;
     }
     .brand-icon img { width: 100%; height: 100%; object-fit: contain; display: block; }
-    .brand-title { font-weight: 900; font-size: 1.05rem; line-height: 1.1; }
-    .brand-sub { font-size: 0.7rem; color: #fbbf24; font-weight: 600; }
+    .brand-title { font-weight: 900; font-size: 1.05rem; line-height: 1.1; color: #fff; }
+    .brand-sub { font-size: 0.7rem; color: var(--accent); font-weight: 700; }
 
     .topbar-btns { display: flex; gap: 6px; }
 
-    .container { max-width: 680px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    .container { max-width: 700px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
 
     .folder-card {
-      background: #fffbeb;
-      border: 1px solid #fde68a;
+      background: #171510;
+      border: 1px solid #78350f;
       border-radius: var(--radius);
       padding: 12px;
       display: grid;
@@ -65,21 +68,21 @@
     .folder-row {
       display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
     }
-    .folder-info { font-size: 0.84rem; color: #78350f; }
-    .folder-info strong { display: block; font-size: 0.94rem; color: var(--ink); }
+    .folder-info { font-size: 0.82rem; color: #fcd34d; }
+    .folder-info strong { display: block; font-size: 0.94rem; color: #fff; }
 
     .settings-grid {
       display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
-      padding-top: 8px; border-top: 1px dashed #fcd34d;
+      padding-top: 8px; border-top: 1px dashed #78350f;
     }
-    .mini-field { display: flex; flex-direction: column; gap: 3px; font-size: 0.76rem; color: #78350f; font-weight: 700; }
+    .mini-field { display: flex; flex-direction: column; gap: 3px; font-size: 0.76rem; color: #fcd34d; font-weight: 700; }
     .mini-field input {
-      width: 100%; padding: 7px 9px; border: 1px solid #fcd34d; border-radius: 8px;
-      font-size: 0.88rem; background: #fff; font-weight: 700; color: var(--ink);
+      width: 100%; padding: 8px 10px; border: 1px solid #92400e; border-radius: 8px;
+      font-size: 0.88rem; background: var(--input-bg); font-weight: 700; color: #fff;
     }
 
     .editing-pill {
-      background: #dbeafe; border: 1px solid #93c5fd; color: #1e40af; border-radius: 10px;
+      background: #1e293b; border: 1px solid #3b82f6; color: #93c5fd; border-radius: 10px;
       padding: 9px 12px; font-size: 0.86rem; font-weight: 700;
       display: none; align-items: center; justify-content: space-between; gap: 8px;
     }
@@ -92,11 +95,13 @@
 
     .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
     .field { display: flex; flex-direction: column; gap: 4px; }
-    .field label { font-size: 0.78rem; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+    .field label { font-size: 0.76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
     .field input, .field select, .field textarea {
       width: 100%; padding: 10px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 0.95rem; font-family: inherit; background: #fff;
+      border-radius: 8px; font-size: 0.94rem; font-family: inherit;
+      background: var(--input-bg); color: var(--text); outline: none;
     }
+    .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
     .field textarea { min-height: 110px; resize: vertical; }
 
     .input-with-btn { display: flex; gap: 6px; }
@@ -107,100 +112,130 @@
       font-weight: 700; cursor: pointer; display: inline-flex; align-items: center;
       justify-content: center; gap: 6px;
     }
-    .btn:disabled { opacity: 0.6; }
-    .btn-primary { background: var(--ink); color: #fff; }
+    .btn:disabled { opacity: 0.55; }
+    .btn-primary { background: var(--accent); color: #111827; }
     .btn-success { background: var(--success); color: #fff; padding: 14px; font-size: 1rem; }
-    .btn-whatsapp { background: var(--whatsapp); color: #fff; padding: 13px; font-size: 0.96rem; }
-    .btn-accent { background: var(--accent); color: #fff; }
-    .btn-light { background: var(--bg); color: var(--text); border: 1px solid var(--border); }
-    .btn-ghost { background: rgba(255,255,255,0.16); color: #fff; }
+    .btn-whatsapp { background: var(--whatsapp); color: #052e16; padding: 13px; font-size: 0.96rem; font-weight: 800; }
+    .btn-accent { background: var(--accent); color: #111827; }
+    .btn-light { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-ghost { background: rgba(255, 255, 255, 0.12); color: #fff; }
     .btn-sm { padding: 8px 11px; font-size: 0.82rem; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .cover-box {
-      background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px;
+      background: var(--surface-2); border: 1px solid #92400e; border-radius: 10px;
       padding: 10px; display: flex; flex-wrap: wrap; justify-content: space-between;
-      align-items: center; gap: 8px; font-size: 0.82rem; color: #78350f;
+      align-items: center; gap: 8px; font-size: 0.82rem; color: #fde68a;
     }
 
     .preview-list { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
     .preview-item {
       position: relative; width: 92px; height: 68px; border-radius: 8px;
-      overflow: hidden; border: 1px solid var(--border); background: #111827;
+      overflow: hidden; border: 1px solid var(--border); background: #090d16;
       color: #fff; display: flex; flex-direction: column; align-items: center;
       justify-content: center; font-size: 0.72rem; text-align: center; padding: 4px;
     }
     .preview-item img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
     .cover-tag {
       position: absolute; bottom: 2px; left: 2px; z-index: 2; background: var(--accent);
-      color: #fff; font-size: 0.62rem; font-weight: 800; padding: 1px 5px; border-radius: 4px;
+      color: #111827; font-size: 0.62rem; font-weight: 900; padding: 1px 5px; border-radius: 4px;
     }
     .remove-btn {
       position: absolute; top: 2px; right: 2px; z-index: 2; width: 22px; height: 22px;
-      border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.82); color: #fff;
+      border-radius: 50%; border: none; background: rgba(0, 0, 0, 0.86); color: #fff;
       font-size: 14px; cursor: pointer;
     }
 
     .status-banner {
       padding: 14px; border-radius: 12px; font-size: 0.92rem; display: none; gap: 10px;
     }
-    .status-banner.ok { display: grid; background: #dcfce7; color: #166534; border: 1px solid #86efac; }
-    .status-banner.err { display: grid; background: #fee2e2; color: #991b1b; border: 1px solid #fca5a5; }
+    .status-banner.ok { display: grid; background: #052e16; color: #bbf7d0; border: 1px solid #16a34a; }
+    .status-banner.err { display: grid; background: #450a0a; color: #fecaca; border: 1px solid #dc2626; }
     .countdown-box {
-      background: #ffffff; border: 1px solid #86efac; border-radius: 10px;
-      padding: 10px 12px; color: var(--ink); display: grid; gap: 8px;
+      background: var(--surface); border: 1px solid #16a34a; border-radius: 10px;
+      padding: 10px 12px; color: var(--text); display: grid; gap: 8px;
     }
-    .countdown-msg { font-size: 0.88rem; font-weight: 700; }
+    .countdown-msg { font-size: 0.88rem; font-weight: 700; color: #86efac; }
     .countdown-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .share-actions { display: grid; gap: 8px; }
 
-    /* Saved Folders Picker Modal */
+    /* Modals */
     .modal-backdrop {
-      position: fixed; inset: 0; z-index: 150; background: rgba(17, 24, 39, 0.78);
-      backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 14px;
+      position: fixed; inset: 0; z-index: 150; background: rgba(0, 0, 0, 0.82);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 12px;
     }
     .modal-backdrop.open { display: flex; }
     .modal-box {
-      background: #fff; width: 100%; max-width: 520px; max-height: 86vh; border-radius: 14px;
-      display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+      background: var(--surface); border: 1px solid var(--border); width: 100%; max-width: 560px;
+      max-height: 92vh; border-radius: 14px; display: flex; flex-direction: column;
+      overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
     }
     .modal-head {
-      padding: 14px 16px; border-bottom: 1px solid var(--border); display: flex;
-      align-items: center; justify-content: space-between; font-weight: 800; font-size: 1rem;
+      padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex;
+      align-items: center; justify-content: space-between; font-weight: 800; font-size: 1rem; color: #fff;
     }
     .modal-close {
-      width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--bg);
-      font-size: 20px; cursor: pointer;
+      width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--surface-2);
+      color: #fff; font-size: 20px; cursor: pointer;
     }
+
+    /* ZIP List */
     .folder-list { padding: 12px; overflow-y: auto; display: grid; gap: 8px; }
     .folder-item {
       border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
-      display: grid; gap: 4px; cursor: pointer; background: #fff; text-align: left;
+      display: grid; gap: 4px; cursor: pointer; background: var(--surface-2); text-align: left; color: var(--text);
     }
-    .folder-item:active { background: #f3f4f6; }
-    .folder-item-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.92rem; color: var(--ink); }
+    .folder-item-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.92rem; color: #fff; }
     .folder-item-sub { font-size: 0.8rem; color: var(--muted); }
+
+    /* PowerPoint-Style Cover Designer Modal */
+    .studio-body { padding: 12px 14px 16px; overflow-y: auto; display: grid; gap: 12px; }
+    .studio-preview-wrap {
+      background: #05080f; border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center;
+    }
+    .studio-preview-wrap canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
+
+    .tpl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .tpl-btn {
+      padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--text); font-size: 0.8rem; font-weight: 700;
+      cursor: pointer; text-align: left;
+    }
+    .tpl-btn.active { border-color: var(--accent); background: #29200e; color: #fbbf24; }
+
+    .color-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .color-picker-box {
+      display: flex; align-items: center; gap: 6px; background: var(--input-bg);
+      border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 0.76rem;
+    }
+    .color-picker-box input[type="color"] {
+      width: 28px; height: 24px; border: none; background: transparent; padding: 0; cursor: pointer;
+    }
+    .swatch-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.75rem; color: var(--muted); }
+    .swatch {
+      width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; cursor: pointer;
+    }
 
     /* Fullscreen Loading Overlay */
     .loading-overlay {
-      position: fixed; inset: 0; z-index: 200; background: rgba(17, 24, 39, 0.84);
+      position: fixed; inset: 0; z-index: 200; background: rgba(5, 8, 15, 0.88);
       backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 20px;
     }
     .loading-overlay.active { display: flex; }
     .loading-box {
-      background: #ffffff; width: 100%; max-width: 340px; border-radius: 16px;
-      padding: 24px 20px; text-align: center; display: grid; gap: 12px; justify-items: center;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      background: var(--surface); border: 1px solid var(--border); width: 100%; max-width: 340px;
+      border-radius: 16px; padding: 24px 20px; text-align: center; display: grid; gap: 12px; justify-items: center;
     }
     .spinner {
-      width: 46px; height: 46px; border: 4px solid #e5e7eb; border-top-color: var(--accent);
+      width: 46px; height: 46px; border: 4px solid var(--border); border-top-color: var(--accent);
       border-radius: 50%; animation: spin 0.8s linear infinite;
     }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .loading-title { font-size: 1.05rem; font-weight: 800; color: var(--ink); }
+    .loading-title { font-size: 1.05rem; font-weight: 800; color: #fff; }
     .loading-detail { font-size: 0.88rem; color: var(--muted); }
 
-    @media (max-width: 480px) { .row-2, .settings-grid { grid-template-columns: 1fr; } }
+    @media (max-width: 480px) { .row-2, .settings-grid, .color-row { grid-template-columns: 1fr; } }
   </style>
 </head>
 <body>
@@ -208,11 +243,11 @@
   <header class="topbar">
     <div class="brand">
       <div class="brand-icon">
-        <img id="brandLogoImg" src="leo.jpeg" alt="Leo Lands" />
+        <img id="brandLogoImg" alt="Leo Lands" />
       </div>
       <div>
         <div class="brand-title">Leo Lands</div>
-        <div class="brand-sub">Encrypted ZIP + WhatsApp</div>
+        <div class="brand-sub">Dark ZIP Collector</div>
       </div>
     </div>
     <div class="topbar-btns">
@@ -225,7 +260,7 @@
     <section class="folder-card">
       <div class="folder-row">
         <div class="folder-info">
-          <span>Export Base Folder:</span>
+          <span>ZIP Export Folder:</span>
           <strong id="folderNameLabel">Not selected yet</strong>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="pickFolderBtn">📁 Choose / Create Folder</button>
@@ -237,17 +272,16 @@
         </div>
         <div class="mini-field">
           <label for="zipPassInput">ZIP Password (AES-256)</label>
-          <input type="text" id="zipPassInput" value="Leo@2027" placeholder="Leave blank = no password" />
+          <input type="text" id="zipPassInput" value="Leo@2027" placeholder="Blank = no password" />
         </div>
       </div>
     </section>
 
     <div class="editing-pill" id="editingBanner">
-      <span>✏️ Updating Folder: <strong id="editingFolderName"></strong></span>
+      <span>✏️ Editing ZIP: <strong id="editingZipName"></strong></span>
       <button type="button" class="btn btn-light btn-sm" id="cancelEditBtn">Start New</button>
     </div>
 
-    <!-- Status + Countdown + Single Encrypted ZIP WhatsApp Share -->
     <div id="statusBanner" class="status-banner">
       <div id="statusText" style="font-weight:700;"></div>
 
@@ -260,7 +294,7 @@
       </div>
 
       <div id="shareActions" class="share-actions" style="display:none;">
-        <button type="button" class="btn btn-whatsapp" id="sendWaZipBtn">📦 Send Encrypted ZIP Folder via WhatsApp</button>
+        <button type="button" class="btn btn-whatsapp" id="sendWaZipBtn">📦 Send Encrypted ZIP via WhatsApp</button>
         <button type="button" class="btn btn-light btn-sm" id="sendWaTextOnlyBtn">💬 Send Text Summary to Exact Number</button>
       </div>
     </div>
@@ -268,7 +302,7 @@
     <form id="listingForm" class="card">
       <div class="row-2">
         <div class="field">
-          <label for="fieldId">Listing ID (Folder &amp; ZIP Name)</label>
+          <label for="fieldId">Listing ID (ZIP Name)</label>
           <input type="text" id="fieldId" required placeholder="e.g. 261230WEN00" />
         </div>
         <div class="field">
@@ -326,21 +360,21 @@
       </div>
 
       <div class="field">
-        <label>Photos (Original photos stay separately after Cover)</label>
+        <label>Photos (Packed inside ZIP/images/)</label>
         <div class="btn-row">
           <button type="button" class="btn btn-light btn-sm" id="pickGalleryPhotosBtn">🖼️ Gallery / Albums</button>
           <button type="button" class="btn btn-light btn-sm" id="pickFolderPhotosBtn">📂 Browse Folders</button>
           <button type="button" class="btn btn-light btn-sm" id="camPhotoBtn">📷 Camera</button>
         </div>
         <div class="cover-box" style="margin-top:6px;">
-          <span><strong>Auto Cover Flyer:</strong> Creates a separate Cover Poster (#1) and keeps all original photos intact.</span>
-          <button type="button" class="btn btn-accent btn-sm" id="designCoverBtn">✨ Design Cover</button>
+          <span><strong>Cover Templates:</strong> Pick a PowerPoint-style overlay, change colors &amp; edit text over your photo.</span>
+          <button type="button" class="btn btn-accent btn-sm" id="openStudioBtn">✨ Design Cover</button>
         </div>
         <div class="preview-list" id="photoPreviewList"></div>
       </div>
 
       <div class="field">
-        <label>Videos (Packed in original quality inside ZIP)</label>
+        <label>Videos (Packed inside ZIP/videos/)</label>
         <div class="btn-row">
           <button type="button" class="btn btn-light btn-sm" id="pickGalleryVideosBtn">🎞️ Video Gallery</button>
           <button type="button" class="btn btn-light btn-sm" id="pickFolderVideosBtn">📂 Browse Folders</button>
@@ -349,20 +383,96 @@
         <div class="preview-list" id="videoPreviewList"></div>
       </div>
 
-      <button type="submit" class="btn btn-success" id="exportBtn">🔒 Save Folder &amp; Encrypted ZIP</button>
+      <button type="submit" class="btn btn-success" id="exportBtn">🔒 Export Encrypted ZIP Only</button>
     </form>
   </main>
 
-  <div class="modal-backdrop" id="foldersModal">
+  <!-- Saved ZIP Picker Modal -->
+  <div class="modal-backdrop" id="zipsModal">
     <div class="modal-box">
       <div class="modal-head">
-        <span>Update Previous Folder</span>
-        <button type="button" class="modal-close" id="foldersCloseBtn">&times;</button>
+        <span>Update Previous ZIP</span>
+        <button type="button" class="modal-close" id="zipsCloseBtn">&times;</button>
       </div>
-      <div class="folder-list" id="foldersList"></div>
+      <div class="folder-list" id="zipsList"></div>
     </div>
   </div>
 
+  <!-- PowerPoint-Style Cover Template Studio Modal -->
+  <div class="modal-backdrop" id="studioModal">
+    <div class="modal-box">
+      <div class="modal-head">
+        <span>✨ Cover Template Designer</span>
+        <button type="button" class="modal-close" id="studioCloseBtn">&times;</button>
+      </div>
+      <div class="studio-body">
+        <div class="studio-preview-wrap">
+          <canvas id="studioCanvas" width="1200" height="900"></canvas>
+        </div>
+
+        <div class="field">
+          <label>1. Choose Overlay Template</label>
+          <div class="tpl-grid" id="templateGrid">
+            <button type="button" class="tpl-btn active" data-tpl="banner">1. Bottom Luxury Banner</button>
+            <button type="button" class="tpl-btn" data-tpl="ribbon">2. Corner Ribbon + Card</button>
+            <button type="button" class="tpl-btn" data-tpl="split">3. Top Header + Frame</button>
+            <button type="button" class="tpl-btn" data-tpl="minimal">4. Center Price Badge</button>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>2. Template Colors</label>
+          <div class="color-row">
+            <label class="color-picker-box">
+              <input type="color" id="colAccent" value="#f59e0b" />
+              <span>Accent</span>
+            </label>
+            <label class="color-picker-box">
+              <input type="color" id="colBg" value="#0f172a" />
+              <span>Banner</span>
+            </label>
+            <label class="color-picker-box">
+              <input type="color" id="colText" value="#ffffff" />
+              <span>Text</span>
+            </label>
+          </div>
+          <div class="swatch-row">
+            <span>Quick Themes:</span>
+            <button type="button" class="swatch" style="background:#f59e0b" data-preset="gold" title="Black & Gold"></button>
+            <button type="button" class="swatch" style="background:#10b981" data-preset="emerald" title="Emerald Green"></button>
+            <button type="button" class="swatch" style="background:#3b82f6" data-preset="royal" title="Royal Blue"></button>
+            <button type="button" class="swatch" style="background:#ef4444" data-preset="crimson" title="Urgent Red"></button>
+            <button type="button" class="swatch" style="background:#f8fafc" data-preset="cleanwhite" title="Clean White"></button>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="covBadge">3. Top Ribbon / Tag</label>
+            <input type="text" id="covBadge" value="FOR SALE" placeholder="FOR SALE / PRIME LAND" />
+          </div>
+          <div class="field">
+            <label for="covPrice">Price Text</label>
+            <input type="text" id="covPrice" placeholder="Rs. 450,000 / perch" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="covTitle">Cover Headline</label>
+          <input type="text" id="covTitle" placeholder="Property Title" />
+        </div>
+
+        <div class="field">
+          <label for="covSub">Bottom Sub-Text (Location / Contact)</label>
+          <input type="text" id="covSub" placeholder="📍 Wennappuwa  •  📞 077 537 6132" />
+        </div>
+
+        <button type="button" class="btn btn-success" id="applyCoverBtn">✅ Apply This Cover (Keep Originals)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Fullscreen Loading Overlay -->
   <div class="loading-overlay" id="loadingOverlay">
     <div class="loading-box">
       <div class="spinner"></div>
@@ -376,16 +486,25 @@
       const hasBridge = typeof window.AndroidBridge !== "undefined";
       let photos = [];
       let videos = [];
-      let editingFolder = null;
+      let editingZipName = null;
       let clearTimer = null;
       let clearSecondsLeft = 0;
 
+      // Cover studio state
+      let activeTemplate = "banner";
+      let loadedCoverImgs = [];
+
       const brandLogoImg = document.getElementById("brandLogoImg");
+      if (hasBridge) {
+        const logoDataUrl = AndroidBridge.getLogoDataUrl();
+        if (logoDataUrl) brandLogoImg.src = logoDataUrl;
+      }
+
       const folderNameLabel = document.getElementById("folderNameLabel");
       const waTargetInput = document.getElementById("waTargetInput");
       const zipPassInput = document.getElementById("zipPassInput");
       const editingBanner = document.getElementById("editingBanner");
-      const editingFolderName = document.getElementById("editingFolderName");
+      const editingZipNameEl = document.getElementById("editingZipName");
       const statusBanner = document.getElementById("statusBanner");
       const statusText = document.getElementById("statusText");
       const countdownBox = document.getElementById("countdownBox");
@@ -396,8 +515,19 @@
       const loadingOverlay = document.getElementById("loadingOverlay");
       const loadingTitle = document.getElementById("loadingTitle");
       const loadingDetail = document.getElementById("loadingDetail");
-      const foldersModal = document.getElementById("foldersModal");
-      const foldersList = document.getElementById("foldersList");
+      const zipsModal = document.getElementById("zipsModal");
+      const zipsList = document.getElementById("zipsList");
+
+      // Studio DOM
+      const studioModal = document.getElementById("studioModal");
+      const studioCanvas = document.getElementById("studioCanvas");
+      const colAccent = document.getElementById("colAccent");
+      const colBg = document.getElementById("colBg");
+      const colText = document.getElementById("colText");
+      const covBadge = document.getElementById("covBadge");
+      const covPrice = document.getElementById("covPrice");
+      const covTitle = document.getElementById("covTitle");
+      const covSub = document.getElementById("covSub");
 
       const fieldId = document.getElementById("fieldId");
       const fieldCategory = document.getElementById("fieldCategory");
@@ -412,7 +542,6 @@
       const videoPreviewList = document.getElementById("videoPreviewList");
       const exportBtn = document.getElementById("exportBtn");
       const useGpsBtn = document.getElementById("useGpsBtn");
-      const designCoverBtn = document.getElementById("designCoverBtn");
 
       const savedWa = localStorage.getItem("leo_wa_target");
       if (savedWa) waTargetInput.value = savedWa;
@@ -430,10 +559,9 @@
       function clearFormFieldsOnly() {
         document.getElementById("listingForm").reset();
         fieldPriceNumeric.value = "0";
-        editingFolder = null;
+        editingZipName = null;
         editingBanner.classList.remove("active");
-        fieldId.readOnly = false;
-        exportBtn.textContent = "🔒 Save Folder & Encrypted ZIP";
+        exportBtn.textContent = "🔒 Export Encrypted ZIP Only";
         photos = [];
         videos = [];
         if (hasBridge) AndroidBridge.clearAllMedia();
@@ -451,16 +579,16 @@
         stopCountdown();
         clearSecondsLeft = 5;
         countdownBox.style.display = "grid";
-        countdownMsg.textContent = `Clearing form for next listing in ${clearSecondsLeft}s... (Edit or Clear?)`;
+        countdownMsg.textContent = `Clearing form for next listing in ${clearSecondsLeft}s...`;
 
         clearTimer = setInterval(() => {
           clearSecondsLeft--;
           if (clearSecondsLeft <= 0) {
             stopCountdown();
             clearFormFieldsOnly();
-            statusText.textContent = `✓ Exported ${summary} & cleared for next listing!`;
+            statusText.textContent = `✓ Saved ${summary} & cleared for next listing!`;
           } else {
-            countdownMsg.textContent = `Clearing form for next listing in ${clearSecondsLeft}s... (Edit or Clear?)`;
+            countdownMsg.textContent = `Clearing form for next listing in ${clearSecondsLeft}s...`;
           }
         }, 1000);
       }
@@ -498,25 +626,19 @@
         `).join("");
       }
 
+      // Bridge Callbacks
       window.onProgressUpdate = function (title, detail) {
         loadingTitle.textContent = title || "Working...";
         loadingDetail.textContent = detail || "Please wait";
         loadingOverlay.classList.add("active");
       };
-
-      window.onProgressHide = function () {
-        loadingOverlay.classList.remove("active");
-      };
-
-      window.onFolderSelected = function (name) {
-        folderNameLabel.textContent = name || "Selected Folder";
-      };
+      window.onProgressHide = () => loadingOverlay.classList.remove("active");
+      window.onFolderSelected = (name) => { folderNameLabel.textContent = name || "Selected Folder"; };
 
       window.onPhotosAdded = function (arr) {
         arr.forEach((p) => photos.push({ type: "uri", id: p.id, name: p.name, dataUrl: p.previewUrl, isCover: false }));
         renderMedia();
       };
-
       window.onVideosAdded = function (arr) {
         arr.forEach((v) => videos.push(v));
         renderMedia();
@@ -527,13 +649,11 @@
         useGpsBtn.disabled = false;
         useGpsBtn.textContent = "📍 GPS Added!";
       };
-
       window.onGpsError = function (msg) {
         useGpsBtn.disabled = false;
         useGpsBtn.textContent = "📍 Use My GPS";
         showError(msg);
       };
-
       window.onNativeError = function (msg) {
         window.onProgressHide();
         showError(msg);
@@ -541,8 +661,8 @@
 
       window.onExportSuccess = function (summary) {
         exportBtn.disabled = false;
-        exportBtn.textContent = editingFolder ? "🔒 Update Folder & Re-Encrypt ZIP" : "🔒 Save Folder & Encrypted ZIP";
-        statusText.textContent = (editingFolder ? "✓ Updated & zipped: " : "✓ Saved & zipped: ") + summary;
+        exportBtn.textContent = editingZipName ? "🔒 Update & Replace ZIP" : "🔒 Export Encrypted ZIP Only";
+        statusText.textContent = (editingZipName ? "✓ Updated ZIP (old ZIP removed): " : "✓ Exported ZIP: ") + summary;
         shareActions.style.display = "grid";
         statusBanner.className = "status-banner ok";
         window.scrollTo({ top: 0, behavior: "smooth" });
@@ -551,39 +671,38 @@
 
       window.onExportError = function (msg) {
         exportBtn.disabled = false;
-        exportBtn.textContent = editingFolder ? "🔒 Update Folder & Re-Encrypt ZIP" : "🔒 Save Folder & Encrypted ZIP";
+        exportBtn.textContent = editingZipName ? "🔒 Update & Replace ZIP" : "🔒 Export Encrypted ZIP Only";
         showError("Export error: " + msg);
       };
 
-      window.onFolderListLoaded = function (items) {
+      window.onZipListLoaded = function (items) {
         if (!items.length) {
-          foldersList.innerHTML = `<div style="padding:20px; text-align:center; color:#6b7280;">No previously exported folders found yet.</div>`;
+          zipsList.innerHTML = `<div style="padding:20px; text-align:center; color:#9ca3af;">No saved .zip files found in this folder yet.</div>`;
         } else {
-          foldersList.innerHTML = items.map((it) => `
-            <button type="button" class="folder-item" data-folder="${escapeHtml(it.folderName)}">
+          zipsList.innerHTML = items.map((it) => `
+            <button type="button" class="folder-item" data-zip="${escapeHtml(it.zipName)}">
               <div class="folder-item-top">
-                <span>${escapeHtml(it.folderName)} — ${escapeHtml(it.status)}</span>
-                <span>${escapeHtml(it.priceText || "")}</span>
+                <span>📦 ${escapeHtml(it.zipName)}</span>
+                <span>${formatMB(it.sizeBytes)}</span>
               </div>
-              <div class="folder-item-sub">${escapeHtml(it.title)} (${escapeHtml(it.location)}) · ${it.imgCount} photos, ${it.vidCount} videos</div>
+              <div class="folder-item-sub">Saved: ${escapeHtml(it.modifiedText)} · Tap to extract &amp; edit</div>
             </button>
           `).join("");
         }
-        foldersModal.classList.add("open");
+        zipsModal.classList.add("open");
       };
 
-      window.onExistingListingLoaded = function (d) {
-        foldersModal.classList.remove("open");
+      window.onExistingZipLoaded = function (d) {
+        zipsModal.classList.remove("open");
         stopCountdown();
         statusBanner.className = "status-banner";
         shareActions.style.display = "none";
 
-        editingFolder = d.folderName;
-        editingFolderName.textContent = d.folderName;
+        editingZipName = d.zipName;
+        editingZipNameEl.textContent = d.zipName;
         editingBanner.classList.add("active");
 
-        fieldId.value = d.id || d.folderName;
-        fieldId.readOnly = true;
+        fieldId.value = d.id || d.zipName.replace(/\.zip$/i, "");
         fieldCategory.value = d.category || "Lands";
         fieldTitle.value = d.title || "";
         fieldPriceText.value = d.priceText || "";
@@ -599,30 +718,30 @@
         videos = d.videos || [];
         renderMedia();
 
-        exportBtn.textContent = "🔒 Update Folder & Re-Encrypt ZIP";
+        exportBtn.textContent = "🔒 Update & Replace ZIP";
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
+      // Buttons
       document.getElementById("pickFolderBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickExportFolder());
-      document.getElementById("openExistingBtn").addEventListener("click", () => hasBridge && AndroidBridge.listExportedListings());
-      document.getElementById("foldersCloseBtn").addEventListener("click", () => foldersModal.classList.remove("open"));
-      foldersModal.addEventListener("click", (e) => {
-        if (e.target === foldersModal) foldersModal.classList.remove("open");
+      document.getElementById("openExistingBtn").addEventListener("click", () => hasBridge && AndroidBridge.listExportedZips());
+      document.getElementById("zipsCloseBtn").addEventListener("click", () => zipsModal.classList.remove("open"));
+      zipsModal.addEventListener("click", (e) => {
+        if (e.target === zipsModal) zipsModal.classList.remove("open");
         const item = e.target.closest(".folder-item");
-        if (item && hasBridge) AndroidBridge.loadExistingListing(item.dataset.folder);
+        if (item && hasBridge) AndroidBridge.loadExistingZip(item.dataset.zip, zipPassInput.value.trim());
       });
 
       document.getElementById("pickGalleryPhotosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickImagesFromGallery());
       document.getElementById("pickFolderPhotosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickImagesFromFolders());
       document.getElementById("camPhotoBtn").addEventListener("click", () => hasBridge && AndroidBridge.takePhotoWithCamera());
-
       document.getElementById("pickGalleryVideosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickVideosFromGallery());
       document.getElementById("pickFolderVideosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickVideosFromFolders());
       document.getElementById("camVideoBtn").addEventListener("click", () => hasBridge && AndroidBridge.recordVideoWithCamera());
 
       keepEditBtn.addEventListener("click", () => {
         stopCountdown();
-        statusText.textContent = "✓ Kept form data — you can continue editing and save again.";
+        statusText.textContent = "✓ Kept form data — continue editing and save when ready.";
       });
       clearNowBtn.addEventListener("click", resetAllForm);
       document.getElementById("cancelEditBtn").addEventListener("click", resetAllForm);
@@ -661,6 +780,9 @@
         if (confirm("Clear form for a new listing?")) resetAllForm();
       });
 
+      // ==========================================================
+      // PowerPoint-Style Cover Template Studio (Zero Taint)
+      // ==========================================================
       function loadImg(src) {
         return new Promise((res, rej) => {
           const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src;
@@ -690,72 +812,234 @@
         if (line && lines.length < maxL) lines.push(line);
         return lines;
       }
+      function hexToRgba(hex, alpha) {
+        const m = hex.replace("#", "");
+        const r = parseInt(m.substring(0, 2), 16) || 0;
+        const g = parseInt(m.substring(2, 4), 16) || 0;
+        const b = parseInt(m.substring(4, 6), 16) || 0;
+        return `rgba(${r},${g},${b},${alpha})`;
+      }
 
-      designCoverBtn.addEventListener("click", async () => {
+      function drawLogoBadge(ctx, x, y, size) {
+        if (!brandLogoImg.complete || !brandLogoImg.naturalWidth) return;
+        ctx.fillStyle = "#ffffff";
+        roundRect(ctx, x, y, size, size, 12);
+        ctx.fill();
+        ctx.save();
+        roundRect(ctx, x + 3, y + 3, size - 6, size - 6, 10);
+        ctx.clip();
+        ctx.drawImage(brandLogoImg, x + 3, y + 3, size - 6, size - 6);
+        ctx.restore();
+      }
+
+      function renderCoverCanvas() {
+        if (!loadedCoverImgs.length) return;
+        const W = 1200, H = 900;
+        const ctx = studioCanvas.getContext("2d");
+
+        const acc = colAccent.value;
+        const bg = colBg.value;
+        const txt = colText.value;
+        const badgeTxt = covBadge.value.trim() || fieldCategory.value.toUpperCase();
+        const priceTxt = covPrice.value.trim() || "Contact for Price";
+        const titleTxt = covTitle.value.trim() || "Property Listing";
+        const subTxt = covSub.value.trim() || `📍 ${fieldLocation.value.trim() || "Sri Lanka"}  •  📞 077 537 6132`;
+
+        ctx.clearRect(0, 0, W, H);
+
+        if (activeTemplate === "banner") {
+          // Template 1: Full-bleed photo + Bottom gradient overlay + Top Tag + Logo
+          drawCoverFit(ctx, loadedCoverImgs[0], 0, 0, W, H);
+
+          const grad = ctx.createLinearGradient(0, H - 360, 0, H);
+          grad.addColorStop(0, hexToRgba(bg, 0));
+          grad.addColorStop(0.38, hexToRgba(bg, 0.85));
+          grad.addColorStop(1, hexToRgba(bg, 0.97));
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, H - 360, W, 360);
+
+          // Top-left Badge
+          ctx.font = "900 24px sans-serif";
+          const bw = ctx.measureText(badgeTxt).width + 44;
+          ctx.fillStyle = acc;
+          roundRect(ctx, 32, 32, bw, 48, 24);
+          ctx.fill();
+          ctx.fillStyle = "#111827";
+          ctx.fillText(badgeTxt, 54, 64);
+
+          // Top-right Leo Lands Pill
+          ctx.fillStyle = hexToRgba(bg, 0.88);
+          roundRect(ctx, W - 266, 28, 234, 66, 14);
+          ctx.fill();
+          drawLogoBadge(ctx, W - 256, 35, 52);
+          ctx.fillStyle = "#ffffff";
+          ctx.font = "900 26px sans-serif";
+          ctx.fillText("LEO LANDS", W - 194, 70);
+
+          // Bottom Texts
+          ctx.fillStyle = acc;
+          ctx.font = "900 50px sans-serif";
+          ctx.fillText(priceTxt, 40, H - 195);
+
+          ctx.fillStyle = txt;
+          ctx.font = "bold 36px sans-serif";
+          const lines = wrapLines(ctx, titleTxt, W - 80, 2);
+          lines.forEach((ln, i) => ctx.fillText(ln, 40, H - 142 + i * 44));
+
+          ctx.fillStyle = acc;
+          ctx.fillRect(40, H - 78, W - 80, 3);
+          ctx.fillStyle = txt;
+          ctx.font = "700 25px sans-serif";
+          ctx.fillText(subTxt, 40, H - 34);
+
+        } else if (activeTemplate === "ribbon") {
+          // Template 2: Diagonal Corner Ribbon + Floating Glass Card
+          drawCoverFit(ctx, loadedCoverImgs[0], 0, 0, W, H);
+
+          // Diagonal Ribbon Top-Left
+          ctx.save();
+          ctx.translate(0, 0);
+          ctx.rotate(-Math.PI / 4);
+          ctx.fillStyle = acc;
+          ctx.fillRect(-200, 95, 520, 62);
+          ctx.fillStyle = "#111827";
+          ctx.font = "900 28px sans-serif";
+          const rw = ctx.measureText(badgeTxt).width;
+          ctx.fillText(badgeTxt, (120 - rw) / 2, 136);
+          ctx.restore();
+
+          // Top-right Logo
+          drawLogoBadge(ctx, W - 104, 28, 72);
+
+          // Floating Card Bottom-Left
+          ctx.fillStyle = hexToRgba(bg, 0.90);
+          roundRect(ctx, 34, H - 290, W - 68, 256, 20);
+          ctx.fill();
+          ctx.strokeStyle = acc;
+          ctx.lineWidth = 5;
+          roundRect(ctx, 34, H - 290, W - 68, 256, 20);
+          ctx.stroke();
+
+          ctx.fillStyle = acc;
+          ctx.font = "900 46px sans-serif";
+          ctx.fillText(priceTxt, 64, H - 216);
+
+          ctx.fillStyle = txt;
+          ctx.font = "bold 34px sans-serif";
+          wrapLines(ctx, titleTxt, W - 128, 2).forEach((ln, i) => ctx.fillText(ln, 64, H - 162 + i * 42));
+
+          ctx.fillStyle = acc;
+          ctx.font = "700 24px sans-serif";
+          ctx.fillText(subTxt, 64, H - 60);
+
+        } else if (activeTemplate === "split") {
+          // Template 3: Top Header Bar + Photo/Collage Frame + Footer
+          ctx.fillStyle = bg;
+          ctx.fillRect(0, 0, W, H);
+          ctx.fillRect(0, 0, W, 92);
+          ctx.fillStyle = acc;
+          ctx.fillRect(0, 90, W, 4);
+
+          drawLogoBadge(ctx, 26, 14, 64);
+          ctx.fillStyle = txt;
+          ctx.font = "900 32px sans-serif";
+          ctx.fillText("LEO LANDS", 104, 58);
+
+          ctx.font = "900 21px sans-serif";
+          const bw = ctx.measureText(badgeTxt).width + 38;
+          ctx.fillStyle = acc;
+          roundRect(ctx, W - 26 - bw, 24, bw, 44, 22);
+          ctx.fill();
+          ctx.fillStyle = "#111827";
+          ctx.fillText(badgeTxt, W - 26 - bw + 19, 53);
+
+          const px = 26, py = 108, pw = W - 52, ph = 500;
+          if (loadedCoverImgs.length >= 3) {
+            const lw = Math.round(pw * 0.65), rw = pw - lw - 12, hh = Math.round((ph - 12) / 2);
+            drawCoverFit(ctx, loadedCoverImgs[0], px, py, lw, ph);
+            drawCoverFit(ctx, loadedCoverImgs[1], px + lw + 12, py, rw, hh);
+            drawCoverFit(ctx, loadedCoverImgs[2], px + lw + 12, py + hh + 12, rw, ph - hh - 12);
+          } else if (loadedCoverImgs.length === 2) {
+            const lw = Math.round(pw * 0.6), rw = pw - lw - 12;
+            drawCoverFit(ctx, loadedCoverImgs[0], px, py, lw, ph);
+            drawCoverFit(ctx, loadedCoverImgs[1], px + lw + 12, py, rw, ph);
+          } else {
+            drawCoverFit(ctx, loadedCoverImgs[0], px, py, pw, ph);
+          }
+
+          ctx.fillStyle = acc;
+          ctx.font = "900 44px sans-serif";
+          ctx.fillText(priceTxt, 30, 672);
+
+          ctx.fillStyle = txt;
+          ctx.font = "bold 33px sans-serif";
+          wrapLines(ctx, titleTxt, W - 64, 2).forEach((ln, i) => ctx.fillText(ln, 30, 722 + i * 42));
+
+          ctx.fillStyle = acc;
+          ctx.fillRect(30, H - 72, W - 60, 2);
+          ctx.fillStyle = txt;
+          ctx.font = "700 24px sans-serif";
+          ctx.fillText(subTxt, 30, H - 28);
+
+        } else if (activeTemplate === "minimal") {
+          // Template 4: Minimal Photo + Centered Price Pill + Compact Footer
+          drawCoverFit(ctx, loadedCoverImgs[0], 0, 0, W, H);
+          const grad = ctx.createLinearGradient(0, H - 240, 0, H);
+          grad.addColorStop(0, "rgba(0,0,0,0)");
+          grad.addColorStop(1, hexToRgba(bg, 0.92));
+          ctx.fillStyle = grad;
+          ctx.fillRect(0, H - 240, W, 240);
+
+          drawLogoBadge(ctx, 28, 28, 66);
+
+          // Top-right Badge
+          ctx.font = "900 22px sans-serif";
+          const bw = ctx.measureText(badgeTxt).width + 40;
+          ctx.fillStyle = hexToRgba(bg, 0.88);
+          roundRect(ctx, W - 28 - bw, 32, bw, 46, 23);
+          ctx.fill();
+          ctx.fillStyle = acc;
+          ctx.fillText(badgeTxt, W - 28 - bw + 20, 62);
+
+          // Centered Price Pill
+          ctx.font = "900 42px sans-serif";
+          const pw = Math.min(W - 80, ctx.measureText(priceTxt).width + 72);
+          ctx.fillStyle = acc;
+          roundRect(ctx, (W - pw) / 2, H - 210, pw, 72, 36);
+          ctx.fill();
+          ctx.fillStyle = "#111827";
+          const ptw = ctx.measureText(priceTxt).width;
+          ctx.fillText(priceTxt, (W - ptw) / 2, H - 160);
+
+          ctx.fillStyle = txt;
+          ctx.font = "bold 32px sans-serif";
+          const ttw = ctx.measureText(titleTxt).width;
+          ctx.fillText(titleTxt.slice(0, 48), Math.max(30, (W - Math.min(W - 60, ttw)) / 2), H - 88);
+
+          ctx.font = "700 22px sans-serif";
+          ctx.fillStyle = acc;
+          const stw = ctx.measureText(subTxt).width;
+          ctx.fillText(subTxt, Math.max(30, (W - Math.min(W - 60, stw)) / 2), H - 40);
+        }
+      }
+
+      document.getElementById("openStudioBtn").addEventListener("click", async () => {
         const plainPhotos = photos.filter((p) => !p.isCover);
         if (!plainPhotos.length) { showError("Add at least 1 photo first."); return; }
-        window.onProgressUpdate("Designing Cover Flyer", "Creating separate Cover Poster (keeping originals)...");
 
+        window.onProgressUpdate("Opening Designer", "Preparing photo templates...");
         try {
-          const loaded = [];
-          for (const p of plainPhotos.slice(0, 3)) loaded.push(await loadImg(p.dataUrl));
-
-          const W = 1200, H = 900;
-          const canvas = document.createElement("canvas");
-          canvas.width = W; canvas.height = H;
-          const ctx = canvas.getContext("2d");
-
-          ctx.fillStyle = "#0f172a"; ctx.fillRect(0, 0, W, H);
-          ctx.fillStyle = "#111827"; ctx.fillRect(0, 0, W, 92);
-          ctx.fillStyle = "#f59e0b"; ctx.fillRect(0, 90, W, 4);
-
-          if (brandLogoImg.complete && brandLogoImg.naturalWidth > 0) {
-            ctx.fillStyle = "#fff"; roundRect(ctx, 26, 15, 62, 62, 12); ctx.fill();
-            ctx.save(); roundRect(ctx, 28, 17, 58, 58, 10); ctx.clip();
-            ctx.drawImage(brandLogoImg, 28, 17, 58, 58);
-            ctx.restore();
+          loadedCoverImgs = [];
+          for (const p of plainPhotos.slice(0, 3)) {
+            loadedCoverImgs.push(await loadImg(p.dataUrl));
           }
-          ctx.fillStyle = "#fff"; ctx.font = "900 32px sans-serif"; ctx.fillText("LEO LANDS", 104, 50);
-          ctx.fillStyle = "#fbbf24"; ctx.font = "700 16px sans-serif"; ctx.fillText("PROPERTIES & MARKETPLACE", 105, 74);
+          covBadge.value = fieldStatus.value === "Sold" ? "SOLD" : `${fieldCategory.value.toUpperCase()} FOR SALE`;
+          covPrice.value = fieldPriceText.value.trim() || "Contact for Price";
+          covTitle.value = fieldTitle.value.trim() || "Property Listing";
+          covSub.value = `📍 ${fieldLocation.value.trim() || "Sri Lanka"}   •   📞 077 537 6132`;
 
-          const badge = `${fieldCategory.value.toUpperCase()}${fieldId.value.trim() ? "  •  " + fieldId.value.trim() : ""}`;
-          ctx.font = "bold 20px sans-serif";
-          const bw = ctx.measureText(badge).width + 38;
-          ctx.fillStyle = "#f59e0b"; roundRect(ctx, W - 28 - bw, 25, bw, 42, 21); ctx.fill();
-          ctx.fillStyle = "#111827"; ctx.fillText(badge, W - 28 - bw + 19, 53);
-
-          const px = 26, py = 108, pw = W - 52, ph = 482;
-          if (loaded.length >= 3) {
-            const lw = Math.round(pw * 0.65), rw = pw - lw - 12, hh = Math.round((ph - 12) / 2);
-            drawCoverFit(ctx, loaded[0], px, py, lw, ph);
-            drawCoverFit(ctx, loaded[1], px + lw + 12, py, rw, hh);
-            drawCoverFit(ctx, loaded[2], px + lw + 12, py + hh + 12, rw, ph - hh - 12);
-          } else if (loaded.length === 2) {
-            const lw = Math.round(pw * 0.6), rw = pw - lw - 12;
-            drawCoverFit(ctx, loaded[0], px, py, lw, ph);
-            drawCoverFit(ctx, loaded[1], px + lw + 12, py, rw, ph);
-          } else {
-            drawCoverFit(ctx, loaded[0], px, py, pw, ph);
-          }
-
-          ctx.fillStyle = "#fbbf24"; ctx.font = "900 42px sans-serif";
-          ctx.fillText(fieldPriceText.value.trim() || "Contact for Price", 30, 654);
-
-          ctx.fillStyle = "#fff"; ctx.font = "bold 32px sans-serif";
-          const tLines = wrapLines(ctx, fieldTitle.value.trim() || "Property Listing", W - 64, 2);
-          tLines.forEach((ln, i) => ctx.fillText(ln, 30, 702 + i * 40));
-
-          ctx.fillStyle = "#1e293b"; ctx.fillRect(0, H - 62, W, 62);
-          ctx.fillStyle = "#e2e8f0"; ctx.font = "700 24px sans-serif";
-          ctx.fillText(`📍 ${fieldLocation.value.trim() || "Sri Lanka"}`, 30, H - 22);
-          const cTxt = "📞 Call / WhatsApp: 077 537 6132";
-          ctx.fillStyle = "#fbbf24";
-          ctx.fillText(cTxt, W - 30 - ctx.measureText(cTxt).width, H - 22);
-
-          const coverDataUrl = canvas.toDataURL("image/jpeg", 0.9);
-          photos = photos.filter((p) => !p.isCover);
-          photos.unshift({ type: "dataUrl", dataUrl: coverDataUrl, isCover: true, name: "cover.jpg" });
-          renderMedia();
+          renderCoverCanvas();
+          studioModal.classList.add("open");
         } catch (err) {
           showError(err.message);
         } finally {
@@ -763,9 +1047,45 @@
         }
       });
 
+      document.getElementById("templateGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest(".tpl-btn");
+        if (!btn) return;
+        document.querySelectorAll(".tpl-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeTemplate = btn.dataset.tpl;
+        renderCoverCanvas();
+      });
+
+      document.querySelectorAll(".swatch").forEach((sw) => {
+        sw.addEventListener("click", () => {
+          const p = sw.dataset.preset;
+          if (p === "gold") { colAccent.value = "#f59e0b"; colBg.value = "#0f172a"; colText.value = "#ffffff"; }
+          if (p === "emerald") { colAccent.value = "#10b981"; colBg.value = "#064e3b"; colText.value = "#ffffff"; }
+          if (p === "royal") { colAccent.value = "#3b82f6"; colBg.value = "#0f172a"; colText.value = "#ffffff"; }
+          if (p === "crimson") { colAccent.value = "#ef4444"; colBg.value = "#111827"; colText.value = "#ffffff"; }
+          if (p === "cleanwhite") { colAccent.value = "#d97706"; colBg.value = "#ffffff"; colText.value = "#111827"; }
+          renderCoverCanvas();
+        });
+      });
+
+      [colAccent, colBg, colText, covBadge, covPrice, covTitle, covSub].forEach((el) => {
+        el.addEventListener("input", renderCoverCanvas);
+      });
+
+      document.getElementById("studioCloseBtn").addEventListener("click", () => studioModal.classList.remove("open"));
+      studioModal.addEventListener("click", (e) => { if (e.target === studioModal) studioModal.classList.remove("open"); });
+
+      document.getElementById("applyCoverBtn").addEventListener("click", () => {
+        const coverDataUrl = studioCanvas.toDataURL("image/jpeg", 0.9);
+        photos = photos.filter((p) => !p.isCover);
+        photos.unshift({ type: "dataUrl", dataUrl: coverDataUrl, isCover: true, name: "cover.jpg" });
+        renderMedia();
+        studioModal.classList.remove("open");
+      });
+
       document.getElementById("listingForm").addEventListener("submit", (e) => {
         e.preventDefault();
-        if (!hasBridge) { showError("Run inside the Android app to export folders."); return; }
+        if (!hasBridge) { showError("Run inside the Android app to export ZIP files."); return; }
 
         stopCountdown();
         exportBtn.disabled = true;
@@ -782,6 +1102,7 @@
           mapUrl: fieldMapUrl.value.trim(),
           description: fieldDescription.value.trim(),
           zipPassword: zipPassInput.value,
+          oldZipName: editingZipName || "",
           photoOrder: photos.map((p) => p.type === "dataUrl" ? { type: "dataUrl", dataUrl: p.dataUrl } : { type: "uri", id: p.id }),
           videoIds: videos.map((v) => v.id)
         };
