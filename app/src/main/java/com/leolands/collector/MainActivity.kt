@@ -1084,6 +1084,4 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
-```
 
----
