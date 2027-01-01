@@ -1,9 +1,10 @@
+```html
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Leo Lands — Dark ZIP Collector</title>
+  <title>Leo Lands — Dark ZIP Collector &amp; Manager</title>
   <style>
     :root {
       --bg: #0b0f19;
@@ -14,7 +15,6 @@
       --muted: #9ca3af;
       --border: #374151;
       --accent: #f59e0b;
-      --accent-dark: #b45309;
       --success: #16a34a;
       --whatsapp: #25d366;
       --danger: #ef4444;
@@ -32,16 +32,9 @@
     }
 
     .topbar {
-      position: sticky;
-      top: 0;
-      z-index: 20;
-      background: #090d16;
-      border-bottom: 1px solid var(--border);
-      padding: 12px 14px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
+      position: sticky; top: 0; z-index: 20; background: #090d16;
+      border-bottom: 1px solid var(--border); padding: 11px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
     }
 
     .brand { display: flex; align-items: center; gap: 10px; }
@@ -53,21 +46,27 @@
     .brand-title { font-weight: 900; font-size: 1.05rem; line-height: 1.1; color: #fff; }
     .brand-sub { font-size: 0.7rem; color: var(--accent); font-weight: 700; }
 
-    .topbar-btns { display: flex; gap: 6px; }
+    /* Mode Switcher Tabs */
+    .mode-tabs {
+      max-width: 720px; margin: 12px auto 0; padding: 0 14px;
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .mode-tab {
+      padding: 11px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--muted); font-size: 0.92rem;
+      font-weight: 800; cursor: pointer; text-align: center;
+    }
+    .mode-tab.active {
+      background: var(--accent); color: #111827; border-color: var(--accent);
+    }
 
-    .container { max-width: 700px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    .container { max-width: 720px; margin: 0 auto; padding: 12px 14px; display: grid; gap: 12px; }
 
     .folder-card {
-      background: #171510;
-      border: 1px solid #78350f;
-      border-radius: var(--radius);
-      padding: 12px;
-      display: grid;
-      gap: 10px;
+      background: #171510; border: 1px solid #78350f; border-radius: var(--radius);
+      padding: 12px; display: grid; gap: 10px;
     }
-    .folder-row {
-      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
-    }
+    .folder-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
     .folder-info { font-size: 0.82rem; color: #fcd34d; }
     .folder-info strong { display: block; font-size: 0.94rem; color: #fff; }
 
@@ -97,9 +96,8 @@
     .field { display: flex; flex-direction: column; gap: 4px; }
     .field label { font-size: 0.76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
     .field input, .field select, .field textarea {
-      width: 100%; padding: 10px; border: 1px solid var(--border);
-      border-radius: 8px; font-size: 0.94rem; font-family: inherit;
-      background: var(--input-bg); color: var(--text); outline: none;
+      width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+      font-size: 0.94rem; font-family: inherit; background: var(--input-bg); color: var(--text); outline: none;
     }
     .field input:focus, .field select:focus, .field textarea:focus { border-color: var(--accent); }
     .field textarea { min-height: 110px; resize: vertical; }
@@ -110,16 +108,17 @@
     .btn {
       padding: 10px 14px; border-radius: 8px; border: none; font-size: 0.9rem;
       font-weight: 700; cursor: pointer; display: inline-flex; align-items: center;
-      justify-content: center; gap: 6px;
+      justify-content: center; gap: 6px; text-decoration: none;
     }
     .btn:disabled { opacity: 0.55; }
     .btn-primary { background: var(--accent); color: #111827; }
     .btn-success { background: var(--success); color: #fff; padding: 14px; font-size: 1rem; }
     .btn-whatsapp { background: var(--whatsapp); color: #052e16; padding: 13px; font-size: 0.96rem; font-weight: 800; }
+    .btn-danger { background: var(--danger); color: #fff; }
     .btn-accent { background: var(--accent); color: #111827; }
     .btn-light { background: var(--surface-2); color: var(--text); border: 1px solid var(--border); }
     .btn-ghost { background: rgba(255, 255, 255, 0.12); color: #fff; }
-    .btn-sm { padding: 8px 11px; font-size: 0.82rem; }
+    .btn-sm { padding: 7px 10px; font-size: 0.8rem; }
     .btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
 
     .cover-box {
@@ -146,9 +145,7 @@
       font-size: 14px; cursor: pointer;
     }
 
-    .status-banner {
-      padding: 14px; border-radius: 12px; font-size: 0.92rem; display: none; gap: 10px;
-    }
+    .status-banner { padding: 14px; border-radius: 12px; font-size: 0.92rem; display: none; gap: 10px; }
     .status-banner.ok { display: grid; background: #052e16; color: #bbf7d0; border: 1px solid #16a34a; }
     .status-banner.err { display: grid; background: #450a0a; color: #fecaca; border: 1px solid #dc2626; }
     .countdown-box {
@@ -159,6 +156,47 @@
     .countdown-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
     .share-actions { display: grid; gap: 8px; }
 
+    /* Manage Ads View */
+    .manage-toolbar {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 12px; display: grid; gap: 10px;
+    }
+    .manage-search-row { display: flex; gap: 8px; }
+    .manage-search-row input {
+      flex: 1; padding: 9px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--input-bg); color: var(--text); font-size: 0.92rem; outline: none;
+    }
+    .filter-pills { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: space-between; }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .fpill {
+      padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface-2); color: var(--muted); font-size: 0.8rem; font-weight: 700; cursor: pointer;
+    }
+    .fpill.active { background: var(--accent); color: #111827; border-color: var(--accent); }
+
+    .ad-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+      padding: 13px; display: grid; gap: 8px;
+    }
+    .ad-card.is-sold { border-color: #7f1d1d; opacity: 0.88; }
+    .ad-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .ad-id {
+      font-family: monospace; font-size: 0.85rem; font-weight: 900; color: var(--accent);
+      background: #29200e; padding: 3px 8px; border-radius: 6px;
+    }
+    .ad-status { font-size: 0.75rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+    .ad-status.avail { background: #052e16; color: #86efac; border: 1px solid #16a34a; }
+    .ad-status.sold { background: #450a0a; color: #fca5a5; border: 1px solid #dc2626; }
+    .ad-title { font-size: 1rem; font-weight: 700; color: #fff; }
+    .ad-price { font-size: 1.05rem; font-weight: 800; color: #fbbf24; }
+    .ad-meta { font-size: 0.82rem; color: var(--muted); display: flex; flex-wrap: wrap; gap: 10px; }
+    .ad-desc {
+      background: var(--input-bg); border: 1px solid var(--border); border-radius: 8px;
+      padding: 10px; font-size: 0.86rem; color: #d1d5db; white-space: pre-line; display: none;
+    }
+    .ad-desc.open { display: block; }
+    .ad-actions { display: flex; flex-wrap: wrap; gap: 6px; padding-top: 4px; }
+
     /* Modals */
     .modal-backdrop {
       position: fixed; inset: 0; z-index: 150; background: rgba(0, 0, 0, 0.82);
@@ -167,8 +205,7 @@
     .modal-backdrop.open { display: flex; }
     .modal-box {
       background: var(--surface); border: 1px solid var(--border); width: 100%; max-width: 560px;
-      max-height: 92vh; border-radius: 14px; display: flex; flex-direction: column;
-      overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
+      max-height: 92vh; border-radius: 14px; display: flex; flex-direction: column; overflow: hidden;
     }
     .modal-head {
       padding: 13px 16px; border-bottom: 1px solid var(--border); display: flex;
@@ -179,45 +216,27 @@
       color: #fff; font-size: 20px; cursor: pointer;
     }
 
-    /* ZIP List */
-    .folder-list { padding: 12px; overflow-y: auto; display: grid; gap: 8px; }
-    .folder-item {
-      border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px;
-      display: grid; gap: 4px; cursor: pointer; background: var(--surface-2); text-align: left; color: var(--text);
-    }
-    .folder-item-top { display: flex; justify-content: space-between; font-weight: 800; font-size: 0.92rem; color: #fff; }
-    .folder-item-sub { font-size: 0.8rem; color: var(--muted); }
-
-    /* PowerPoint-Style Cover Designer Modal */
     .studio-body { padding: 12px 14px 16px; overflow-y: auto; display: grid; gap: 12px; }
     .studio-preview-wrap {
       background: #05080f; border: 1px solid var(--border); border-radius: 10px;
       overflow: hidden; aspect-ratio: 4 / 3; display: grid; place-items: center;
     }
     .studio-preview-wrap canvas { width: 100%; height: 100%; object-fit: contain; display: block; }
-
     .tpl-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     .tpl-btn {
       padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
-      background: var(--surface-2); color: var(--text); font-size: 0.8rem; font-weight: 700;
-      cursor: pointer; text-align: left;
+      background: var(--surface-2); color: var(--text); font-size: 0.8rem; font-weight: 700; cursor: pointer; text-align: left;
     }
     .tpl-btn.active { border-color: var(--accent); background: #29200e; color: #fbbf24; }
-
     .color-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
     .color-picker-box {
       display: flex; align-items: center; gap: 6px; background: var(--input-bg);
       border: 1px solid var(--border); border-radius: 8px; padding: 5px 8px; font-size: 0.76rem;
     }
-    .color-picker-box input[type="color"] {
-      width: 28px; height: 24px; border: none; background: transparent; padding: 0; cursor: pointer;
-    }
+    .color-picker-box input[type="color"] { width: 28px; height: 24px; border: none; background: transparent; padding: 0; }
     .swatch-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; font-size: 0.75rem; color: var(--muted); }
-    .swatch {
-      width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; cursor: pointer;
-    }
+    .swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; cursor: pointer; }
 
-    /* Fullscreen Loading Overlay */
     .loading-overlay {
       position: fixed; inset: 0; z-index: 200; background: rgba(5, 8, 15, 0.88);
       backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; padding: 20px;
@@ -247,20 +266,23 @@
       </div>
       <div>
         <div class="brand-title">Leo Lands</div>
-        <div class="brand-sub">Dark ZIP Collector</div>
+        <div class="brand-sub">ZIP Collector &amp; Manager</div>
       </div>
     </div>
-    <div class="topbar-btns">
-      <button type="button" class="btn btn-ghost btn-sm" id="openExistingBtn">📂 Update Old</button>
-      <button type="button" class="btn btn-light btn-sm" id="clearFormBtn">New</button>
-    </div>
+    <button type="button" class="btn btn-light btn-sm" id="clearFormBtn">New Ad</button>
   </header>
 
+  <nav class="mode-tabs">
+    <button type="button" class="mode-tab active" id="tabAddBtn">➕ Add / Edit Ad</button>
+    <button type="button" class="mode-tab" id="tabManageBtn">📋 Manage Ads (0)</button>
+  </nav>
+
   <main class="container">
+    <!-- Shared Folder & Settings Card -->
     <section class="folder-card">
       <div class="folder-row">
         <div class="folder-info">
-          <span>ZIP Export Folder:</span>
+          <span>ZIP Storage Folder:</span>
           <strong id="folderNameLabel">Not selected yet</strong>
         </div>
         <button type="button" class="btn btn-primary btn-sm" id="pickFolderBtn">📁 Choose / Create Folder</button>
@@ -277,14 +299,8 @@
       </div>
     </section>
 
-    <div class="editing-pill" id="editingBanner">
-      <span>✏️ Editing ZIP: <strong id="editingZipName"></strong></span>
-      <button type="button" class="btn btn-light btn-sm" id="cancelEditBtn">Start New</button>
-    </div>
-
     <div id="statusBanner" class="status-banner">
       <div id="statusText" style="font-weight:700;"></div>
-
       <div id="countdownBox" class="countdown-box" style="display:none;">
         <div class="countdown-msg" id="countdownMsg">Clearing form for next listing in 5s...</div>
         <div class="countdown-btns">
@@ -292,113 +308,129 @@
           <button type="button" class="btn btn-primary btn-sm" id="clearNowBtn">🧹 Clear Now</button>
         </div>
       </div>
-
       <div id="shareActions" class="share-actions" style="display:none;">
         <button type="button" class="btn btn-whatsapp" id="sendWaZipBtn">📦 Send Encrypted ZIP via WhatsApp</button>
         <button type="button" class="btn btn-light btn-sm" id="sendWaTextOnlyBtn">💬 Send Text Summary to Exact Number</button>
       </div>
     </div>
 
-    <form id="listingForm" class="card">
-      <div class="row-2">
+    <!-- VIEW 1: ADD / EDIT FORM -->
+    <section id="addView">
+      <div class="editing-pill" id="editingBanner" style="margin-bottom:10px;">
+        <span>✏️ Editing ZIP: <strong id="editingZipName"></strong></span>
+        <button type="button" class="btn btn-light btn-sm" id="cancelEditBtn">Start New</button>
+      </div>
+
+      <form id="listingForm" class="card">
+        <div class="row-2">
+          <div class="field">
+            <label for="fieldId">Listing ID (ZIP Name)</label>
+            <input type="text" id="fieldId" required placeholder="e.g. 261230WEN00" />
+          </div>
+          <div class="field">
+            <label for="fieldCategory">Category</label>
+            <select id="fieldCategory">
+              <option value="Lands">Lands</option>
+              <option value="Vehicles">Vehicles</option>
+              <option value="Used Items">Used Items</option>
+              <option value="New Items">New Items</option>
+            </select>
+          </div>
+        </div>
+
         <div class="field">
-          <label for="fieldId">Listing ID (ZIP Name)</label>
-          <input type="text" id="fieldId" required placeholder="e.g. 261230WEN00" />
+          <label for="fieldTitle">Short Title</label>
+          <input type="text" id="fieldTitle" required placeholder="e.g. 12 Perch Land Near Wennappuwa" />
         </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="fieldPriceText">Display Price (Rs.)</label>
+            <input type="text" id="fieldPriceText" required placeholder="e.g. Rs. 450,000 / perch" />
+          </div>
+          <div class="field">
+            <label for="fieldPriceNumeric">Numeric Price</label>
+            <input type="number" id="fieldPriceNumeric" min="0" value="0" />
+          </div>
+        </div>
+
+        <div class="row-2">
+          <div class="field">
+            <label for="fieldLocation">Location</label>
+            <input type="text" id="fieldLocation" required placeholder="e.g. Wennappuwa" />
+          </div>
+          <div class="field">
+            <label for="fieldStatus">Status</label>
+            <select id="fieldStatus">
+              <option value="Available">Available</option>
+              <option value="Sold">Sold</option>
+            </select>
+          </div>
+        </div>
+
         <div class="field">
-          <label for="fieldCategory">Category</label>
-          <select id="fieldCategory">
-            <option value="Lands">Lands</option>
-            <option value="Vehicles">Vehicles</option>
-            <option value="Used Items">Used Items</option>
-            <option value="New Items">New Items</option>
-          </select>
+          <label for="fieldMapUrl">Google Maps Link / GPS Pin</label>
+          <div class="input-with-btn">
+            <input type="text" id="fieldMapUrl" placeholder="Paste link or tap Use My GPS" />
+            <button type="button" class="btn btn-light btn-sm" id="useGpsBtn">📍 Use My GPS</button>
+          </div>
         </div>
-      </div>
 
-      <div class="field">
-        <label for="fieldTitle">Short Title</label>
-        <input type="text" id="fieldTitle" required placeholder="e.g. 12 Perch Land Near Wennappuwa" />
-      </div>
-
-      <div class="row-2">
         <div class="field">
-          <label for="fieldPriceText">Display Price (Rs.)</label>
-          <input type="text" id="fieldPriceText" required placeholder="e.g. Rs. 450,000 / perch" />
+          <label for="fieldDescription">Full Description</label>
+          <textarea id="fieldDescription" placeholder="Perches, road access, deeds, condition, contact..."></textarea>
         </div>
+
         <div class="field">
-          <label for="fieldPriceNumeric">Numeric Price</label>
-          <input type="number" id="fieldPriceNumeric" min="0" value="0" />
+          <label>Photos (Packed inside ZIP/images/)</label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-light btn-sm" id="pickGalleryPhotosBtn">🖼️ Gallery / Albums</button>
+            <button type="button" class="btn btn-light btn-sm" id="pickFolderPhotosBtn">📂 Browse Folders</button>
+            <button type="button" class="btn btn-light btn-sm" id="camPhotoBtn">📷 Camera</button>
+          </div>
+          <div class="cover-box" style="margin-top:6px;">
+            <span><strong>Cover Templates:</strong> Pick an overlay, change colors &amp; edit text over your photo.</span>
+            <button type="button" class="btn btn-accent btn-sm" id="openStudioBtn">✨ Design Cover</button>
+          </div>
+          <div class="preview-list" id="photoPreviewList"></div>
         </div>
-      </div>
 
-      <div class="row-2">
         <div class="field">
-          <label for="fieldLocation">Location</label>
-          <input type="text" id="fieldLocation" required placeholder="e.g. Wennappuwa" />
+          <label>Videos (Packed inside ZIP/videos/)</label>
+          <div class="btn-row">
+            <button type="button" class="btn btn-light btn-sm" id="pickGalleryVideosBtn">🎞️ Video Gallery</button>
+            <button type="button" class="btn btn-light btn-sm" id="pickFolderVideosBtn">📂 Browse Folders</button>
+            <button type="button" class="btn btn-light btn-sm" id="camVideoBtn">🎥 Record Video</button>
+          </div>
+          <div class="preview-list" id="videoPreviewList"></div>
         </div>
-        <div class="field">
-          <label for="fieldStatus">Status</label>
-          <select id="fieldStatus">
-            <option value="Available">Available</option>
-            <option value="Sold">Sold</option>
-          </select>
+
+        <button type="submit" class="btn btn-success" id="exportBtn">🔒 Export Encrypted ZIP Only</button>
+      </form>
+    </section>
+
+    <!-- VIEW 2: MANAGE ADS (Instant lookup by ID / town / status using catalog.json + .zip) -->
+    <section id="manageView" style="display:none; gap:12px;">
+      <div class="manage-toolbar">
+        <div class="manage-search-row">
+          <input type="text" id="manageSearchInput" placeholder="Search ID (e.g. 261230), title, or town..." />
+          <button type="button" class="btn btn-light btn-sm" id="syncZipsBtn">🔄 Sync ZIPs</button>
+        </div>
+        <div class="filter-pills">
+          <div class="pill-group" id="manageStatusPills">
+            <button type="button" class="fpill active" data-status="All">All</button>
+            <button type="button" class="fpill" data-status="Available">Available</button>
+            <button type="button" class="fpill" data-status="Sold">Sold</button>
+          </div>
+          <span id="manageCountLabel" style="font-size:0.78rem; color:var(--muted);">0 ads</span>
         </div>
       </div>
 
-      <div class="field">
-        <label for="fieldMapUrl">Google Maps Link / GPS Pin</label>
-        <div class="input-with-btn">
-          <input type="text" id="fieldMapUrl" placeholder="Paste link or tap Use My GPS" />
-          <button type="button" class="btn btn-light btn-sm" id="useGpsBtn">📍 Use My GPS</button>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="fieldDescription">Full Description</label>
-        <textarea id="fieldDescription" placeholder="Perches, road access, deeds, condition, contact..."></textarea>
-      </div>
-
-      <div class="field">
-        <label>Photos (Packed inside ZIP/images/)</label>
-        <div class="btn-row">
-          <button type="button" class="btn btn-light btn-sm" id="pickGalleryPhotosBtn">🖼️ Gallery / Albums</button>
-          <button type="button" class="btn btn-light btn-sm" id="pickFolderPhotosBtn">📂 Browse Folders</button>
-          <button type="button" class="btn btn-light btn-sm" id="camPhotoBtn">📷 Camera</button>
-        </div>
-        <div class="cover-box" style="margin-top:6px;">
-          <span><strong>Cover Templates:</strong> Pick a PowerPoint-style overlay, change colors &amp; edit text over your photo.</span>
-          <button type="button" class="btn btn-accent btn-sm" id="openStudioBtn">✨ Design Cover</button>
-        </div>
-        <div class="preview-list" id="photoPreviewList"></div>
-      </div>
-
-      <div class="field">
-        <label>Videos (Packed inside ZIP/videos/)</label>
-        <div class="btn-row">
-          <button type="button" class="btn btn-light btn-sm" id="pickGalleryVideosBtn">🎞️ Video Gallery</button>
-          <button type="button" class="btn btn-light btn-sm" id="pickFolderVideosBtn">📂 Browse Folders</button>
-          <button type="button" class="btn btn-light btn-sm" id="camVideoBtn">🎥 Record Video</button>
-        </div>
-        <div class="preview-list" id="videoPreviewList"></div>
-      </div>
-
-      <button type="submit" class="btn btn-success" id="exportBtn">🔒 Export Encrypted ZIP Only</button>
-    </form>
+      <div id="manageList" style="display:grid; gap:10px;"></div>
+    </section>
   </main>
 
-  <!-- Saved ZIP Picker Modal -->
-  <div class="modal-backdrop" id="zipsModal">
-    <div class="modal-box">
-      <div class="modal-head">
-        <span>Update Previous ZIP</span>
-        <button type="button" class="modal-close" id="zipsCloseBtn">&times;</button>
-      </div>
-      <div class="folder-list" id="zipsList"></div>
-    </div>
-  </div>
-
-  <!-- PowerPoint-Style Cover Template Studio Modal -->
+  <!-- Cover Template Studio Modal -->
   <div class="modal-backdrop" id="studioModal">
     <div class="modal-box">
       <div class="modal-head">
@@ -423,48 +455,39 @@
         <div class="field">
           <label>2. Template Colors</label>
           <div class="color-row">
-            <label class="color-picker-box">
-              <input type="color" id="colAccent" value="#f59e0b" />
-              <span>Accent</span>
-            </label>
-            <label class="color-picker-box">
-              <input type="color" id="colBg" value="#0f172a" />
-              <span>Banner</span>
-            </label>
-            <label class="color-picker-box">
-              <input type="color" id="colText" value="#ffffff" />
-              <span>Text</span>
-            </label>
+            <label class="color-picker-box"><input type="color" id="colAccent" value="#f59e0b" /><span>Accent</span></label>
+            <label class="color-picker-box"><input type="color" id="colBg" value="#0f172a" /><span>Banner</span></label>
+            <label class="color-picker-box"><input type="color" id="colText" value="#ffffff" /><span>Text</span></label>
           </div>
           <div class="swatch-row">
             <span>Quick Themes:</span>
-            <button type="button" class="swatch" style="background:#f59e0b" data-preset="gold" title="Black & Gold"></button>
-            <button type="button" class="swatch" style="background:#10b981" data-preset="emerald" title="Emerald Green"></button>
-            <button type="button" class="swatch" style="background:#3b82f6" data-preset="royal" title="Royal Blue"></button>
-            <button type="button" class="swatch" style="background:#ef4444" data-preset="crimson" title="Urgent Red"></button>
-            <button type="button" class="swatch" style="background:#f8fafc" data-preset="cleanwhite" title="Clean White"></button>
+            <button type="button" class="swatch" style="background:#f59e0b" data-preset="gold"></button>
+            <button type="button" class="swatch" style="background:#10b981" data-preset="emerald"></button>
+            <button type="button" class="swatch" style="background:#3b82f6" data-preset="royal"></button>
+            <button type="button" class="swatch" style="background:#ef4444" data-preset="crimson"></button>
+            <button type="button" class="swatch" style="background:#f8fafc" data-preset="cleanwhite"></button>
           </div>
         </div>
 
         <div class="row-2">
           <div class="field">
             <label for="covBadge">3. Top Ribbon / Tag</label>
-            <input type="text" id="covBadge" value="FOR SALE" placeholder="FOR SALE / PRIME LAND" />
+            <input type="text" id="covBadge" value="FOR SALE" />
           </div>
           <div class="field">
             <label for="covPrice">Price Text</label>
-            <input type="text" id="covPrice" placeholder="Rs. 450,000 / perch" />
+            <input type="text" id="covPrice" />
           </div>
         </div>
 
         <div class="field">
           <label for="covTitle">Cover Headline</label>
-          <input type="text" id="covTitle" placeholder="Property Title" />
+          <input type="text" id="covTitle" />
         </div>
 
         <div class="field">
-          <label for="covSub">Bottom Sub-Text (Location / Contact)</label>
-          <input type="text" id="covSub" placeholder="📍 Wennappuwa  •  📞 077 537 6132" />
+          <label for="covSub">Bottom Sub-Text</label>
+          <input type="text" id="covSub" />
         </div>
 
         <button type="button" class="btn btn-success" id="applyCoverBtn">✅ Apply This Cover (Keep Originals)</button>
@@ -472,7 +495,7 @@
     </div>
   </div>
 
-  <!-- Fullscreen Loading Overlay -->
+  <!-- Loading Overlay -->
   <div class="loading-overlay" id="loadingOverlay">
     <div class="loading-box">
       <div class="spinner"></div>
@@ -486,11 +509,11 @@
       const hasBridge = typeof window.AndroidBridge !== "undefined";
       let photos = [];
       let videos = [];
+      let catalog = [];
       let editingZipName = null;
       let clearTimer = null;
       let clearSecondsLeft = 0;
-
-      // Cover studio state
+      let manageFilterStatus = "All";
       let activeTemplate = "banner";
       let loadedCoverImgs = [];
 
@@ -499,6 +522,14 @@
         const logoDataUrl = AndroidBridge.getLogoDataUrl();
         if (logoDataUrl) brandLogoImg.src = logoDataUrl;
       }
+
+      const tabAddBtn = document.getElementById("tabAddBtn");
+      const tabManageBtn = document.getElementById("tabManageBtn");
+      const addView = document.getElementById("addView");
+      const manageView = document.getElementById("manageView");
+      const manageSearchInput = document.getElementById("manageSearchInput");
+      const manageList = document.getElementById("manageList");
+      const manageCountLabel = document.getElementById("manageCountLabel");
 
       const folderNameLabel = document.getElementById("folderNameLabel");
       const waTargetInput = document.getElementById("waTargetInput");
@@ -515,10 +546,7 @@
       const loadingOverlay = document.getElementById("loadingOverlay");
       const loadingTitle = document.getElementById("loadingTitle");
       const loadingDetail = document.getElementById("loadingDetail");
-      const zipsModal = document.getElementById("zipsModal");
-      const zipsList = document.getElementById("zipsList");
 
-      // Studio DOM
       const studioModal = document.getElementById("studioModal");
       const studioCanvas = document.getElementById("studioCanvas");
       const colAccent = document.getElementById("colAccent");
@@ -551,6 +579,20 @@
       if (savedPass !== null) zipPassInput.value = savedPass;
       zipPassInput.addEventListener("input", () => localStorage.setItem("leo_zip_pass", zipPassInput.value));
 
+      function switchTab(tab) {
+        const isAdd = tab === "add";
+        tabAddBtn.classList.toggle("active", isAdd);
+        tabManageBtn.classList.toggle("active", !isAdd);
+        addView.style.display = isAdd ? "grid" : "none";
+        manageView.style.display = isAdd ? "none" : "grid";
+        if (!isAdd && hasBridge) {
+          AndroidBridge.loadCatalog(zipPassInput.value.trim(), false);
+        }
+      }
+
+      tabAddBtn.addEventListener("click", () => switchTab("add"));
+      tabManageBtn.addEventListener("click", () => switchTab("manage"));
+
       function stopCountdown() {
         if (clearTimer) { clearInterval(clearTimer); clearTimer = null; }
         countdownBox.style.display = "none";
@@ -580,7 +622,6 @@
         clearSecondsLeft = 5;
         countdownBox.style.display = "grid";
         countdownMsg.textContent = `Clearing form for next listing in ${clearSecondsLeft}s...`;
-
         clearTimer = setInterval(() => {
           clearSecondsLeft--;
           if (clearSecondsLeft <= 0) {
@@ -606,7 +647,7 @@
       }
 
       function escapeHtml(s) {
-        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
       }
 
       function renderMedia() {
@@ -626,6 +667,58 @@
         `).join("");
       }
 
+      function renderManageList() {
+        tabManageBtn.textContent = `📋 Manage Ads (${catalog.length})`;
+        const q = manageSearchInput.value.trim().toLowerCase();
+        const filtered = catalog.filter((item) => {
+          if (manageFilterStatus !== "All" && (item.status || "Available").toLowerCase() !== manageFilterStatus.toLowerCase()) {
+            return false;
+          }
+          if (q) {
+            const hay = `${item.id} ${item.zipName} ${item.title} ${item.location} ${item.category} ${item.description}`.toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        manageCountLabel.textContent = `${filtered.length} of ${catalog.length} ads`;
+
+        if (filtered.length === 0) {
+          manageList.innerHTML = `<div class="card" style="text-align:center; color:var(--muted);">No matching ads. Tap "🔄 Sync ZIPs" if you have existing ZIPs in this folder.</div>`;
+          return;
+        }
+
+        manageList.innerHTML = filtered.map((it) => {
+          const isSold = (it.status || "").toLowerCase() === "sold";
+          return `
+            <article class="ad-card ${isSold ? "is-sold" : ""}">
+              <div class="ad-top">
+                <span class="ad-id">${escapeHtml(it.id)}</span>
+                <span class="ad-status ${isSold ? "sold" : "avail"}">${escapeHtml(it.status || "Available")}</span>
+              </div>
+              <div class="ad-title">${escapeHtml(it.title || it.zipName)}</div>
+              <div class="ad-price">${escapeHtml(it.priceText || "Contact for price")}</div>
+              <div class="ad-meta">
+                <span>📍 ${escapeHtml(it.location || "-")}</span>
+                <span>📁 ${escapeHtml(it.category || "Lands")}</span>
+                <span>🖼️ ${it.photoCount || 0} · 🎥 ${it.videoCount || 0}</span>
+                <span>📦 ${formatMB(it.zipSizeBytes || 0)}</span>
+              </div>
+              <div class="ad-desc" id="desc-${escapeHtml(it.zipName)}">${escapeHtml(it.description || "No description.")}${it.mapUrl ? `\n\nMap: ${escapeHtml(it.mapUrl)}` : ""}</div>
+              <div class="ad-actions">
+                <button type="button" class="btn btn-light btn-sm" data-mact="details" data-zip="${escapeHtml(it.zipName)}">👁 Details</button>
+                <button type="button" class="btn ${isSold ? "btn-success" : "btn-light"} btn-sm" data-mact="toggle" data-next="${isSold ? "Available" : "Sold"}" data-zip="${escapeHtml(it.zipName)}">
+                  ${isSold ? "Mark Available" : "Mark Sold"}
+                </button>
+                <button type="button" class="btn btn-primary btn-sm" data-mact="edit" data-zip="${escapeHtml(it.zipName)}">✏️ Edit</button>
+                <button type="button" class="btn btn-whatsapp btn-sm" style="padding:7px 10px;" data-mact="whatsapp" data-zip="${escapeHtml(it.zipName)}">📦 WhatsApp</button>
+                <button type="button" class="btn btn-danger btn-sm" data-mact="delete" data-zip="${escapeHtml(it.zipName)}">🗑️</button>
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
       // Bridge Callbacks
       window.onProgressUpdate = function (title, detail) {
         loadingTitle.textContent = title || "Working...";
@@ -633,7 +726,15 @@
         loadingOverlay.classList.add("active");
       };
       window.onProgressHide = () => loadingOverlay.classList.remove("active");
-      window.onFolderSelected = (name) => { folderNameLabel.textContent = name || "Selected Folder"; };
+      window.onFolderSelected = (name) => {
+        folderNameLabel.textContent = name || "Selected Folder";
+        if (hasBridge) AndroidBridge.loadCatalog(zipPassInput.value.trim(), false);
+      };
+
+      window.onCatalogLoaded = function (arr) {
+        catalog = Array.isArray(arr) ? arr : [];
+        renderManageList();
+      };
 
       window.onPhotosAdded = function (arr) {
         arr.forEach((p) => photos.push({ type: "uri", id: p.id, name: p.name, dataUrl: p.previewUrl, isCover: false }));
@@ -666,6 +767,7 @@
         shareActions.style.display = "grid";
         statusBanner.className = "status-banner ok";
         window.scrollTo({ top: 0, behavior: "smooth" });
+        if (hasBridge) AndroidBridge.loadCatalog(zipPassInput.value.trim(), false);
         startAutoClearCountdown(summary);
       };
 
@@ -675,25 +777,8 @@
         showError("Export error: " + msg);
       };
 
-      window.onZipListLoaded = function (items) {
-        if (!items.length) {
-          zipsList.innerHTML = `<div style="padding:20px; text-align:center; color:#9ca3af;">No saved .zip files found in this folder yet.</div>`;
-        } else {
-          zipsList.innerHTML = items.map((it) => `
-            <button type="button" class="folder-item" data-zip="${escapeHtml(it.zipName)}">
-              <div class="folder-item-top">
-                <span>📦 ${escapeHtml(it.zipName)}</span>
-                <span>${formatMB(it.sizeBytes)}</span>
-              </div>
-              <div class="folder-item-sub">Saved: ${escapeHtml(it.modifiedText)} · Tap to extract &amp; edit</div>
-            </button>
-          `).join("");
-        }
-        zipsModal.classList.add("open");
-      };
-
       window.onExistingZipLoaded = function (d) {
-        zipsModal.classList.remove("open");
+        switchTab("add");
         stopCountdown();
         statusBanner.className = "status-banner";
         shareActions.style.display = "none";
@@ -722,16 +807,41 @@
         window.scrollTo({ top: 0, behavior: "smooth" });
       };
 
-      // Buttons
-      document.getElementById("pickFolderBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickExportFolder());
-      document.getElementById("openExistingBtn").addEventListener("click", () => hasBridge && AndroidBridge.listExportedZips());
-      document.getElementById("zipsCloseBtn").addEventListener("click", () => zipsModal.classList.remove("open"));
-      zipsModal.addEventListener("click", (e) => {
-        if (e.target === zipsModal) zipsModal.classList.remove("open");
-        const item = e.target.closest(".folder-item");
-        if (item && hasBridge) AndroidBridge.loadExistingZip(item.dataset.zip, zipPassInput.value.trim());
+      // Manage View Events
+      manageSearchInput.addEventListener("input", renderManageList);
+      document.getElementById("syncZipsBtn").addEventListener("click", () => {
+        if (hasBridge) AndroidBridge.loadCatalog(zipPassInput.value.trim(), true);
+      });
+      document.getElementById("manageStatusPills").addEventListener("click", (e) => {
+        const btn = e.target.closest(".fpill");
+        if (!btn) return;
+        document.querySelectorAll(".fpill").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        manageFilterStatus = btn.dataset.status;
+        renderManageList();
       });
 
+      manageList.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-mact]");
+        if (!btn) return;
+        const act = btn.dataset.mact;
+        const zip = btn.dataset.zip;
+        if (act === "details") {
+          const el = document.getElementById("desc-" + zip);
+          if (el) el.classList.toggle("open");
+        } else if (act === "toggle" && hasBridge) {
+          AndroidBridge.toggleZipStatus(zip, btn.dataset.next, zipPassInput.value.trim());
+        } else if (act === "edit" && hasBridge) {
+          AndroidBridge.loadExistingZip(zip, zipPassInput.value.trim());
+        } else if (act === "whatsapp" && hasBridge) {
+          AndroidBridge.shareExistingZipViaWhatsApp(zip, zipPassInput.value.trim());
+        } else if (act === "delete" && hasBridge) {
+          if (confirm(`Delete ${zip} permanently from phone?`)) AndroidBridge.deleteZipListing(zip);
+        }
+      });
+
+      // Form Buttons
+      document.getElementById("pickFolderBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickExportFolder());
       document.getElementById("pickGalleryPhotosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickImagesFromGallery());
       document.getElementById("pickFolderPhotosBtn").addEventListener("click", () => hasBridge && AndroidBridge.pickImagesFromFolders());
       document.getElementById("camPhotoBtn").addEventListener("click", () => hasBridge && AndroidBridge.takePhotoWithCamera());
@@ -777,12 +887,13 @@
       });
 
       document.getElementById("clearFormBtn").addEventListener("click", () => {
-        if (confirm("Clear form for a new listing?")) resetAllForm();
+        if (confirm("Clear form for a new listing?")) {
+          switchTab("add");
+          resetAllForm();
+        }
       });
 
-      // ==========================================================
-      // PowerPoint-Style Cover Template Studio (Zero Taint)
-      // ==========================================================
+      // Cover Template Studio
       function loadImg(src) {
         return new Promise((res, rej) => {
           const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = src;
@@ -819,27 +930,18 @@
         const b = parseInt(m.substring(4, 6), 16) || 0;
         return `rgba(${r},${g},${b},${alpha})`;
       }
-
       function drawLogoBadge(ctx, x, y, size) {
         if (!brandLogoImg.complete || !brandLogoImg.naturalWidth) return;
-        ctx.fillStyle = "#ffffff";
-        roundRect(ctx, x, y, size, size, 12);
-        ctx.fill();
-        ctx.save();
-        roundRect(ctx, x + 3, y + 3, size - 6, size - 6, 10);
-        ctx.clip();
-        ctx.drawImage(brandLogoImg, x + 3, y + 3, size - 6, size - 6);
-        ctx.restore();
+        ctx.fillStyle = "#ffffff"; roundRect(ctx, x, y, size, size, 12); ctx.fill();
+        ctx.save(); roundRect(ctx, x + 3, y + 3, size - 6, size - 6, 10); ctx.clip();
+        ctx.drawImage(brandLogoImg, x + 3, y + 3, size - 6, size - 6); ctx.restore();
       }
 
       function renderCoverCanvas() {
         if (!loadedCoverImgs.length) return;
         const W = 1200, H = 900;
         const ctx = studioCanvas.getContext("2d");
-
-        const acc = colAccent.value;
-        const bg = colBg.value;
-        const txt = colText.value;
+        const acc = colAccent.value, bg = colBg.value, txt = colText.value;
         const badgeTxt = covBadge.value.trim() || fieldCategory.value.toUpperCase();
         const priceTxt = covPrice.value.trim() || "Contact for Price";
         const titleTxt = covTitle.value.trim() || "Property Listing";
@@ -848,110 +950,51 @@
         ctx.clearRect(0, 0, W, H);
 
         if (activeTemplate === "banner") {
-          // Template 1: Full-bleed photo + Bottom gradient overlay + Top Tag + Logo
           drawCoverFit(ctx, loadedCoverImgs[0], 0, 0, W, H);
-
           const grad = ctx.createLinearGradient(0, H - 360, 0, H);
           grad.addColorStop(0, hexToRgba(bg, 0));
           grad.addColorStop(0.38, hexToRgba(bg, 0.85));
           grad.addColorStop(1, hexToRgba(bg, 0.97));
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, H - 360, W, 360);
+          ctx.fillStyle = grad; ctx.fillRect(0, H - 360, W, 360);
 
-          // Top-left Badge
           ctx.font = "900 24px sans-serif";
           const bw = ctx.measureText(badgeTxt).width + 44;
-          ctx.fillStyle = acc;
-          roundRect(ctx, 32, 32, bw, 48, 24);
-          ctx.fill();
-          ctx.fillStyle = "#111827";
-          ctx.fillText(badgeTxt, 54, 64);
+          ctx.fillStyle = acc; roundRect(ctx, 32, 32, bw, 48, 24); ctx.fill();
+          ctx.fillStyle = "#111827"; ctx.fillText(badgeTxt, 54, 64);
 
-          // Top-right Leo Lands Pill
-          ctx.fillStyle = hexToRgba(bg, 0.88);
-          roundRect(ctx, W - 266, 28, 234, 66, 14);
-          ctx.fill();
+          ctx.fillStyle = hexToRgba(bg, 0.88); roundRect(ctx, W - 266, 28, 234, 66, 14); ctx.fill();
           drawLogoBadge(ctx, W - 256, 35, 52);
-          ctx.fillStyle = "#ffffff";
-          ctx.font = "900 26px sans-serif";
-          ctx.fillText("LEO LANDS", W - 194, 70);
+          ctx.fillStyle = "#ffffff"; ctx.font = "900 26px sans-serif"; ctx.fillText("LEO LANDS", W - 194, 70);
 
-          // Bottom Texts
-          ctx.fillStyle = acc;
-          ctx.font = "900 50px sans-serif";
-          ctx.fillText(priceTxt, 40, H - 195);
-
-          ctx.fillStyle = txt;
-          ctx.font = "bold 36px sans-serif";
-          const lines = wrapLines(ctx, titleTxt, W - 80, 2);
-          lines.forEach((ln, i) => ctx.fillText(ln, 40, H - 142 + i * 44));
-
-          ctx.fillStyle = acc;
-          ctx.fillRect(40, H - 78, W - 80, 3);
-          ctx.fillStyle = txt;
-          ctx.font = "700 25px sans-serif";
-          ctx.fillText(subTxt, 40, H - 34);
-
+          ctx.fillStyle = acc; ctx.font = "900 50px sans-serif"; ctx.fillText(priceTxt, 40, H - 195);
+          ctx.fillStyle = txt; ctx.font = "bold 36px sans-serif";
+          wrapLines(ctx, titleTxt, W - 80, 2).forEach((ln, i) => ctx.fillText(ln, 40, H - 142 + i * 44));
+          ctx.fillStyle = acc; ctx.fillRect(40, H - 78, W - 80, 3);
+          ctx.fillStyle = txt; ctx.font = "700 25px sans-serif"; ctx.fillText(subTxt, 40, H - 34);
         } else if (activeTemplate === "ribbon") {
-          // Template 2: Diagonal Corner Ribbon + Floating Glass Card
           drawCoverFit(ctx, loadedCoverImgs[0], 0, 0, W, H);
-
-          // Diagonal Ribbon Top-Left
-          ctx.save();
-          ctx.translate(0, 0);
-          ctx.rotate(-Math.PI / 4);
-          ctx.fillStyle = acc;
-          ctx.fillRect(-200, 95, 520, 62);
-          ctx.fillStyle = "#111827";
-          ctx.font = "900 28px sans-serif";
-          const rw = ctx.measureText(badgeTxt).width;
-          ctx.fillText(badgeTxt, (120 - rw) / 2, 136);
-          ctx.restore();
-
-          // Top-right Logo
+          ctx.save(); ctx.rotate(-Math.PI / 4); ctx.fillStyle = acc; ctx.fillRect(-200, 95, 520, 62);
+          ctx.fillStyle = "#111827"; ctx.font = "900 28px sans-serif";
+          ctx.fillText(badgeTxt, (120 - ctx.measureText(badgeTxt).width) / 2, 136); ctx.restore();
           drawLogoBadge(ctx, W - 104, 28, 72);
 
-          // Floating Card Bottom-Left
-          ctx.fillStyle = hexToRgba(bg, 0.90);
-          roundRect(ctx, 34, H - 290, W - 68, 256, 20);
-          ctx.fill();
-          ctx.strokeStyle = acc;
-          ctx.lineWidth = 5;
-          roundRect(ctx, 34, H - 290, W - 68, 256, 20);
-          ctx.stroke();
+          ctx.fillStyle = hexToRgba(bg, 0.90); roundRect(ctx, 34, H - 290, W - 68, 256, 20); ctx.fill();
+          ctx.strokeStyle = acc; ctx.lineWidth = 5; roundRect(ctx, 34, H - 290, W - 68, 256, 20); ctx.stroke();
 
-          ctx.fillStyle = acc;
-          ctx.font = "900 46px sans-serif";
-          ctx.fillText(priceTxt, 64, H - 216);
-
-          ctx.fillStyle = txt;
-          ctx.font = "bold 34px sans-serif";
+          ctx.fillStyle = acc; ctx.font = "900 46px sans-serif"; ctx.fillText(priceTxt, 64, H - 216);
+          ctx.fillStyle = txt; ctx.font = "bold 34px sans-serif";
           wrapLines(ctx, titleTxt, W - 128, 2).forEach((ln, i) => ctx.fillText(ln, 64, H - 162 + i * 42));
-
-          ctx.fillStyle = acc;
-          ctx.font = "700 24px sans-serif";
-          ctx.fillText(subTxt, 64, H - 60);
-
+          ctx.fillStyle = acc; ctx.font = "700 24px sans-serif"; ctx.fillText(subTxt, 64, H - 60);
         } else if (activeTemplate === "split") {
-          // Template 3: Top Header Bar + Photo/Collage Frame + Footer
-          ctx.fillStyle = bg;
-          ctx.fillRect(0, 0, W, H);
-          ctx.fillRect(0, 0, W, 92);
-          ctx.fillStyle = acc;
-          ctx.fillRect(0, 90, W, 4);
-
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
+          ctx.fillStyle = acc; ctx.fillRect(0, 90, W, 4);
           drawLogoBadge(ctx, 26, 14, 64);
-          ctx.fillStyle = txt;
-          ctx.font = "900 32px sans-serif";
-          ctx.fillText("LEO LANDS", 104, 58);
+          ctx.fillStyle = txt; ctx.font = "900 32px sans-serif"; ctx.fillText("LEO LANDS", 104, 58);
 
           ctx.font = "900 21px sans-serif";
           const bw = ctx.measureText(badgeTxt).width + 38;
-          ctx.fillStyle = acc;
-          roundRect(ctx, W - 26 - bw, 24, bw, 44, 22);
-          ctx.fill();
-          ctx.fillStyle = "#111827";
-          ctx.fillText(badgeTxt, W - 26 - bw + 19, 53);
+          ctx.fillStyle = acc; roundRect(ctx, W - 26 - bw, 24, bw, 44, 22); ctx.fill();
+          ctx.fillStyle = "#111827"; ctx.fillText(badgeTxt, W - 26 - bw + 19, 53);
 
           const px = 26, py = 108, pw = W - 52, ph = 500;
           if (loadedCoverImgs.length >= 3) {
@@ -966,78 +1009,47 @@
           } else {
             drawCoverFit(ctx, loadedCoverImgs[0], px, py, pw, ph);
           }
-
-          ctx.fillStyle = acc;
-          ctx.font = "900 44px sans-serif";
-          ctx.fillText(priceTxt, 30, 672);
-
-          ctx.fillStyle = txt;
-          ctx.font = "bold 33px sans-serif";
+          ctx.fillStyle = acc; ctx.font = "900 44px sans-serif"; ctx.fillText(priceTxt, 30, 672);
+          ctx.fillStyle = txt; ctx.font = "bold 33px sans-serif";
           wrapLines(ctx, titleTxt, W - 64, 2).forEach((ln, i) => ctx.fillText(ln, 30, 722 + i * 42));
-
-          ctx.fillStyle = acc;
-          ctx.fillRect(30, H - 72, W - 60, 2);
-          ctx.fillStyle = txt;
-          ctx.font = "700 24px sans-serif";
-          ctx.fillText(subTxt, 30, H - 28);
-
-        } else if (activeTemplate === "minimal") {
-          // Template 4: Minimal Photo + Centered Price Pill + Compact Footer
+          ctx.fillStyle = acc; ctx.fillRect(30, H - 72, W - 60, 2);
+          ctx.fillStyle = txt; ctx.font = "700 24px sans-serif"; ctx.fillText(subTxt, 30, H - 28);
+        } else {
           drawCoverFit(ctx, loadedCoverImgs[0], 0, 0, W, H);
           const grad = ctx.createLinearGradient(0, H - 240, 0, H);
-          grad.addColorStop(0, "rgba(0,0,0,0)");
-          grad.addColorStop(1, hexToRgba(bg, 0.92));
-          ctx.fillStyle = grad;
-          ctx.fillRect(0, H - 240, W, 240);
-
+          grad.addColorStop(0, "rgba(0,0,0,0)"); grad.addColorStop(1, hexToRgba(bg, 0.92));
+          ctx.fillStyle = grad; ctx.fillRect(0, H - 240, W, 240);
           drawLogoBadge(ctx, 28, 28, 66);
 
-          // Top-right Badge
           ctx.font = "900 22px sans-serif";
           const bw = ctx.measureText(badgeTxt).width + 40;
-          ctx.fillStyle = hexToRgba(bg, 0.88);
-          roundRect(ctx, W - 28 - bw, 32, bw, 46, 23);
-          ctx.fill();
-          ctx.fillStyle = acc;
-          ctx.fillText(badgeTxt, W - 28 - bw + 20, 62);
+          ctx.fillStyle = hexToRgba(bg, 0.88); roundRect(ctx, W - 28 - bw, 32, bw, 46, 23); ctx.fill();
+          ctx.fillStyle = acc; ctx.fillText(badgeTxt, W - 28 - bw + 20, 62);
 
-          // Centered Price Pill
           ctx.font = "900 42px sans-serif";
           const pw = Math.min(W - 80, ctx.measureText(priceTxt).width + 72);
-          ctx.fillStyle = acc;
-          roundRect(ctx, (W - pw) / 2, H - 210, pw, 72, 36);
-          ctx.fill();
+          ctx.fillStyle = acc; roundRect(ctx, (W - pw) / 2, H - 210, pw, 72, 36); ctx.fill();
           ctx.fillStyle = "#111827";
-          const ptw = ctx.measureText(priceTxt).width;
-          ctx.fillText(priceTxt, (W - ptw) / 2, H - 160);
+          ctx.fillText(priceTxt, (W - ctx.measureText(priceTxt).width) / 2, H - 160);
 
-          ctx.fillStyle = txt;
-          ctx.font = "bold 32px sans-serif";
-          const ttw = ctx.measureText(titleTxt).width;
-          ctx.fillText(titleTxt.slice(0, 48), Math.max(30, (W - Math.min(W - 60, ttw)) / 2), H - 88);
-
-          ctx.font = "700 22px sans-serif";
-          ctx.fillStyle = acc;
-          const stw = ctx.measureText(subTxt).width;
-          ctx.fillText(subTxt, Math.max(30, (W - Math.min(W - 60, stw)) / 2), H - 40);
+          ctx.fillStyle = txt; ctx.font = "bold 32px sans-serif";
+          ctx.fillText(titleTxt.slice(0, 48), Math.max(30, (W - Math.min(W - 60, ctx.measureText(titleTxt).width)) / 2), H - 88);
+          ctx.font = "700 22px sans-serif"; ctx.fillStyle = acc;
+          ctx.fillText(subTxt, Math.max(30, (W - Math.min(W - 60, ctx.measureText(subTxt).width)) / 2), H - 40);
         }
       }
 
       document.getElementById("openStudioBtn").addEventListener("click", async () => {
         const plainPhotos = photos.filter((p) => !p.isCover);
         if (!plainPhotos.length) { showError("Add at least 1 photo first."); return; }
-
         window.onProgressUpdate("Opening Designer", "Preparing photo templates...");
         try {
           loadedCoverImgs = [];
-          for (const p of plainPhotos.slice(0, 3)) {
-            loadedCoverImgs.push(await loadImg(p.dataUrl));
-          }
+          for (const p of plainPhotos.slice(0, 3)) loadedCoverImgs.push(await loadImg(p.dataUrl));
           covBadge.value = fieldStatus.value === "Sold" ? "SOLD" : `${fieldCategory.value.toUpperCase()} FOR SALE`;
           covPrice.value = fieldPriceText.value.trim() || "Contact for Price";
           covTitle.value = fieldTitle.value.trim() || "Property Listing";
           covSub.value = `📍 ${fieldLocation.value.trim() || "Sri Lanka"}   •   📞 077 537 6132`;
-
           renderCoverCanvas();
           studioModal.classList.add("open");
         } catch (err) {
@@ -1068,10 +1080,7 @@
         });
       });
 
-      [colAccent, colBg, colText, covBadge, covPrice, covTitle, covSub].forEach((el) => {
-        el.addEventListener("input", renderCoverCanvas);
-      });
-
+      [colAccent, colBg, colText, covBadge, covPrice, covTitle, covSub].forEach((el) => el.addEventListener("input", renderCoverCanvas));
       document.getElementById("studioCloseBtn").addEventListener("click", () => studioModal.classList.remove("open"));
       studioModal.addEventListener("click", (e) => { if (e.target === studioModal) studioModal.classList.remove("open"); });
 
@@ -1086,7 +1095,6 @@
       document.getElementById("listingForm").addEventListener("submit", (e) => {
         e.preventDefault();
         if (!hasBridge) { showError("Run inside the Android app to export ZIP files."); return; }
-
         stopCountdown();
         exportBtn.disabled = true;
         exportBtn.textContent = "Packing & Encrypting ZIP...";
@@ -1112,7 +1120,10 @@
 
       if (hasBridge) {
         const savedName = AndroidBridge.getSavedFolderName();
-        if (savedName) folderNameLabel.textContent = savedName;
+        if (savedName) {
+          folderNameLabel.textContent = savedName;
+          AndroidBridge.loadCatalog(zipPassInput.value.trim(), false);
+        }
       }
     })();
   </script>
