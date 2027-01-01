@@ -151,7 +151,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Dark Mode system bars + safe inset spacing
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.isAppearanceLightStatusBars = false
@@ -367,26 +366,111 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun writeTextToDoc(dir: DocumentFile, mime: String, fileName: String, text: String) {
+        dir.findFile(fileName)?.delete()
+        val docFile = dir.createFile(mime, fileName) ?: throw IllegalStateException("Cannot create $fileName")
+        contentResolver.openOutputStream(docFile.uri)?.use { it.write(text.toByteArray(Charsets.UTF_8)) }
+    }
+
+    private fun readTextFromDoc(doc: DocumentFile): String {
+        return contentResolver.openInputStream(doc.uri)?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+    }
+
     private fun naturalNumberPrefix(name: String?): Int {
         if (name == null) return Int.MAX_VALUE
         return name.substringBefore('.').toIntOrNull() ?: Int.MAX_VALUE
     }
 
-    data class StagedMedia(val localFile: File, val mime: String, val outName: String, val relPath: String)
+    // Lightweight catalog.json reader/writer (keeps 0 duplicate media folders!)
+    private fun readCatalogArray(rootDir: DocumentFile): JSONArray {
+        val catFile = rootDir.findFile("catalog.json")?.takeIf { it.isFile } ?: return JSONArray()
+        return try {
+            JSONArray(readTextFromDoc(catFile))
+        } catch (_: Exception) {
+            JSONArray()
+        }
+    }
+
+    private fun saveCatalogArray(rootDir: DocumentFile, arr: JSONArray) {
+        writeTextToDoc(rootDir, "application/json", "catalog.json", arr.toString(2))
+    }
+
+    private fun upsertCatalogEntry(rootDir: DocumentFile, entry: JSONObject, oldZipName: String = "") {
+        val existing = readCatalogArray(rootDir)
+        val newArr = JSONArray()
+        val targetZip = entry.optString("zipName")
+        newArr.put(entry)
+        for (i in 0 until existing.length()) {
+            val item = existing.optJSONObject(i) ?: continue
+            val zn = item.optString("zipName")
+            if (zn == targetZip || (oldZipName.isNotEmpty() && zn == oldZipName)) continue
+            newArr.put(item)
+        }
+        saveCatalogArray(rootDir, newArr)
+    }
+
+    private fun removeCatalogEntry(rootDir: DocumentFile, zipName: String) {
+        val existing = readCatalogArray(rootDir)
+        val newArr = JSONArray()
+        for (i in 0 until existing.length()) {
+            val item = existing.optJSONObject(i) ?: continue
+            if (item.optString("zipName") != zipName) newArr.put(item)
+        }
+        saveCatalogArray(rootDir, newArr)
+    }
+
+    private fun buildDetailsText(obj: JSONObject, timestamp: String): String {
+        return buildString {
+            appendLine("Listing ID: ${obj.optString("id")}")
+            appendLine("Category: ${obj.optString("category")}")
+            appendLine("Status: ${obj.optString("status")}")
+            appendLine("Title: ${obj.optString("title")}")
+            appendLine("Display Price: ${obj.optString("priceText")}")
+            appendLine("Numeric Price: ${obj.optLong("priceNumeric", 0)}")
+            appendLine("Location: ${obj.optString("location")}")
+            appendLine("Google Maps: ${obj.optString("mapUrl")}")
+            appendLine("Updated: $timestamp")
+            appendLine()
+            appendLine("Description:")
+            appendLine(obj.optString("description"))
+        }
+    }
+
+    private fun launchWhatsAppZip(zipUri: Uri, caption: String) {
+        try { grantUriPermission("com.whatsapp", zipUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+        try { grantUriPermission("com.whatsapp.w4b", zipUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "application/zip"
+            putExtra(Intent.EXTRA_STREAM, zipUri)
+            if (caption.isNotEmpty()) putExtra(Intent.EXTRA_TEXT, caption)
+            clipData = ClipData.newRawUri("LeoLandsZip", zipUri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+
+        try {
+            intent.setPackage("com.whatsapp")
+            startActivity(intent)
+        } catch (_: Exception) {
+            try {
+                intent.setPackage("com.whatsapp.w4b")
+                startActivity(intent)
+            } catch (_: Exception) {
+                intent.setPackage(null)
+                startActivity(Intent.createChooser(intent, "Send Encrypted ZIP"))
+            }
+        }
+    }
 
     inner class AndroidBridge {
 
-        // Returns leo.jpeg as a base64 data URL so WebView <canvas> NEVER gets tainted!
         @JavascriptInterface
         fun getLogoDataUrl(): String {
             return try {
                 assets.open("leo.jpeg").use { input ->
-                    val bytes = input.readBytes()
-                    "data:image/jpeg;base64," + Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    "data:image/jpeg;base64," + Base64.encodeToString(input.readBytes(), Base64.NO_WRAP)
                 }
-            } catch (_: Exception) {
-                ""
-            }
+            } catch (_: Exception) { "" }
         }
 
         @JavascriptInterface
@@ -409,9 +493,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun pickImagesFromFolders() {
-            runOnUiThread {
-                runWithStoragePermission(isVideo = false) { browseFolderImagesLauncher.launch("image/*") }
-            }
+            runOnUiThread { runWithStoragePermission(isVideo = false) { browseFolderImagesLauncher.launch("image/*") } }
         }
 
         @JavascriptInterface
@@ -435,9 +517,7 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun pickVideosFromFolders() {
-            runOnUiThread {
-                runWithStoragePermission(isVideo = true) { browseFolderVideosLauncher.launch("video/*") }
-            }
+            runOnUiThread { runWithStoragePermission(isVideo = true) { browseFolderVideosLauncher.launch("video/*") } }
         }
 
         @JavascriptInterface
@@ -480,45 +560,252 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Lists all exported .zip files inside the selected Export Folder
+        // Instant Manage Ads Catalog (reads catalog.json OR syncs listing.json straight from inside .zips without unpacking videos!)
         @JavascriptInterface
-        fun listExportedZips() {
+        fun loadCatalog(zipPassword: String, forceSync: Boolean) {
             val treeUri = exportTreeUri
             if (treeUri == null) {
-                callJs("window.onNativeError('Please choose your Export Base Folder first.')")
+                callJs("window.onCatalogLoaded([])")
                 return
             }
 
-            showProgress("Scanning ZIP Files", "Looking for saved listing ZIPs...")
+            if (forceSync) showProgress("Syncing ZIPs", "Reading metadata from ZIP files...")
             Thread {
                 try {
                     val rootDir = DocumentFile.fromTreeUri(this@MainActivity, treeUri)
                         ?: throw IllegalStateException("Export folder is not accessible.")
-                    val items = JSONArray()
+
+                    val catDoc = rootDir.findFile("catalog.json")?.takeIf { it.isFile }
+                    if (!forceSync && catDoc != null) {
+                        val arr = readCatalogArray(rootDir)
+                        callJs("window.onCatalogLoaded($arr)")
+                        return@Thread
+                    }
+
+                    // Sync from actual .zip files in rootDir
                     val zipFiles = rootDir.listFiles()
                         .filter { it.isFile && (it.name?.endsWith(".zip", ignoreCase = true) == true) }
                         .sortedByDescending { it.lastModified() }
 
+                    val syncedArr = JSONArray()
+                    val tempZip = File(cacheDir, "temp_sync.zip")
                     val df = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US)
-                    for (zf in zipFiles) {
-                        val name = zf.name ?: continue
-                        items.put(JSONObject().apply {
-                            put("zipName", name)
-                            put("sizeBytes", zf.length())
-                            put("modifiedText", df.format(Date(zf.lastModified())))
-                        })
+
+                    zipFiles.forEachIndexed { idx, docZip ->
+                        val zName = docZip.name ?: return@forEachIndexed
+                        showProgress("Syncing ZIPs", "Reading ${idx + 1} of ${zipFiles.size}: $zName")
+                        tempZip.delete()
+                        copyUriToLocalFile(docZip.uri, tempZip)
+
+                        val item = JSONObject().apply {
+                            put("zipName", zName)
+                            put("zipSizeBytes", docZip.length())
+                            put("updatedAt", df.format(Date(docZip.lastModified())))
+                            put("id", zName.removeSuffix(".zip"))
+                            put("category", "Lands")
+                            put("title", zName)
+                            put("priceText", "")
+                            put("priceNumeric", 0)
+                            put("location", "")
+                            put("status", "Available")
+                            put("mapUrl", "")
+                            put("description", "")
+                            put("photoCount", 0)
+                            put("videoCount", 0)
+                            put("locked", false)
+                        }
+
+                        try {
+                            val zf = ZipFile(tempZip)
+                            if (zf.isEncrypted && zipPassword.isNotEmpty()) {
+                                zf.setPassword(zipPassword.toCharArray())
+                            }
+                            val headers = zf.fileHeaders
+                            val jsonHeader = headers.firstOrNull { !it.isDirectory && (it.fileName == "listing.json" || it.fileName.endsWith("/listing.json")) }
+                            if (jsonHeader != null) {
+                                val jsonStr = zf.getInputStream(jsonHeader).bufferedReader(Charsets.UTF_8).use { it.readText() }
+                                val parsed = JSONObject(jsonStr)
+                                item.put("id", parsed.optString("id", item.optString("id")))
+                                item.put("category", parsed.optString("category", "Lands"))
+                                item.put("title", parsed.optString("title", zName))
+                                item.put("priceText", parsed.optString("priceText", ""))
+                                item.put("priceNumeric", parsed.optLong("priceNumeric", 0))
+                                item.put("location", parsed.optString("location", ""))
+                                item.put("status", parsed.optString("status", "Available"))
+                                item.put("mapUrl", parsed.optString("mapUrl", ""))
+                                item.put("description", parsed.optString("description", ""))
+                                item.put("photoCount", parsed.optJSONArray("images")?.length() ?: 0)
+                                item.put("videoCount", parsed.optJSONArray("videos")?.length() ?: 0)
+                            }
+                        } catch (_: ZipException) {
+                            item.put("title", "$zName (Locked — check password)")
+                            item.put("locked", true)
+                        } catch (_: Exception) {}
+
+                        syncedArr.put(item)
                     }
+                    tempZip.delete()
+                    saveCatalogArray(rootDir, syncedArr)
 
                     hideProgress()
-                    callJs("window.onZipListLoaded($items)")
+                    callJs("window.onCatalogLoaded($syncedArr)")
                 } catch (e: Exception) {
                     hideProgress()
-                    callJs("window.onNativeError(${JSONObject.quote(e.message ?: "Failed to scan ZIP files")})")
+                    callJs("window.onNativeError(${JSONObject.quote(e.message ?: "Failed to load catalog")})")
                 }
             }.start()
         }
 
-        // Extracts chosen .zip into private cacheDir/edit_extract/, loads details & media into form
+        // Toggle Sold / Available directly on a ZIP + catalog.json
+        @JavascriptInterface
+        fun toggleZipStatus(zipName: String, newStatus: String, zipPassword: String) {
+            val treeUri = exportTreeUri ?: return
+            showProgress("Updating Status", "Updating $zipName to $newStatus...")
+            Thread {
+                try {
+                    val rootDir = DocumentFile.fromTreeUri(this@MainActivity, treeUri)
+                        ?: throw IllegalStateException("Export folder is not accessible.")
+                    val docZip = rootDir.findFile(zipName)?.takeIf { it.isFile }
+                        ?: throw IllegalStateException("$zipName not found.")
+
+                    val extractRoot = File(cacheDir, "status_tmp").apply {
+                        deleteRecursively()
+                        mkdirs()
+                    }
+                    val tempZip = File(cacheDir, "temp_status.zip").apply { delete() }
+                    copyUriToLocalFile(docZip.uri, tempZip)
+
+                    val zfIn = ZipFile(tempZip)
+                    val wasEncrypted = zfIn.isEncrypted
+                    if (wasEncrypted) {
+                        if (zipPassword.isEmpty()) throw IllegalArgumentException("Enter ZIP Password first.")
+                        zfIn.setPassword(zipPassword.toCharArray())
+                    }
+                    zfIn.extractAll(extractRoot.absolutePath)
+                    tempZip.delete()
+
+                    val jsonFile = extractRoot.walkTopDown().firstOrNull { it.isFile && it.name == "listing.json" }
+                        ?: throw IllegalStateException("listing.json not found inside $zipName")
+                    val contentRoot = jsonFile.parentFile ?: extractRoot
+
+                    val obj = JSONObject(jsonFile.readText(Charsets.UTF_8))
+                    obj.put("status", newStatus)
+                    jsonFile.writeText(obj.toString(2), Charsets.UTF_8)
+
+                    val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
+                    val detailsTxt = buildDetailsText(obj, timestamp)
+                    File(contentRoot, "details.txt").writeText(detailsTxt, Charsets.UTF_8)
+
+                    val shareDir = File(cacheDir, "share").apply {
+                        deleteRecursively()
+                        mkdirs()
+                    }
+                    val outZip = File(shareDir, zipName)
+                    val usePass = if (wasEncrypted || zipPassword.isNotEmpty()) zipPassword else ""
+                    val zipParams = ZipParameters().apply {
+                        compressionMethod = CompressionMethod.STORE
+                        if (usePass.isNotEmpty()) {
+                            isEncryptFiles = true
+                            encryptionMethod = EncryptionMethod.AES
+                            aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+                        }
+                    }
+                    val zfOut = if (usePass.isNotEmpty()) ZipFile(outZip, usePass.toCharArray()) else ZipFile(outZip)
+                    val folderToPack = extractRoot.listFiles()?.firstOrNull { it.isDirectory } ?: contentRoot
+                    zfOut.use { it.addFolder(folderToPack, zipParams) }
+
+                    copyLocalFileToDoc(rootDir, "application/zip", zipName, outZip)
+                    extractRoot.deleteRecursively()
+
+                    val catEntry = JSONObject().apply {
+                        put("zipName", zipName)
+                        put("zipSizeBytes", outZip.length())
+                        put("updatedAt", timestamp)
+                        put("id", obj.optString("id"))
+                        put("category", obj.optString("category"))
+                        put("title", obj.optString("title"))
+                        put("priceNumeric", obj.optLong("priceNumeric", 0))
+                        put("priceText", obj.optString("priceText"))
+                        put("location", obj.optString("location"))
+                        put("status", newStatus)
+                        put("mapUrl", obj.optString("mapUrl"))
+                        put("description", obj.optString("description"))
+                        put("photoCount", obj.optJSONArray("images")?.length() ?: 0)
+                        put("videoCount", obj.optJSONArray("videos")?.length() ?: 0)
+                        put("locked", false)
+                    }
+                    upsertCatalogEntry(rootDir, catEntry)
+
+                    hideProgress()
+                    loadCatalog(zipPassword, false)
+                } catch (e: ZipException) {
+                    hideProgress()
+                    callJs("window.onNativeError('Wrong ZIP password! Check ZIP Password at the top.')")
+                } catch (e: Exception) {
+                    hideProgress()
+                    callJs("window.onNativeError(${JSONObject.quote(e.message ?: "Failed to update status")})")
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun deleteZipListing(zipName: String) {
+            val treeUri = exportTreeUri ?: return
+            showProgress("Deleting", "Removing $zipName...")
+            Thread {
+                try {
+                    val rootDir = DocumentFile.fromTreeUri(this@MainActivity, treeUri)
+                        ?: throw IllegalStateException("Export folder is not accessible.")
+                    rootDir.findFile(zipName)?.delete()
+                    removeCatalogEntry(rootDir, zipName)
+                    hideProgress()
+                    val arr = readCatalogArray(rootDir)
+                    callJs("window.onCatalogLoaded($arr)")
+                } catch (e: Exception) {
+                    hideProgress()
+                    callJs("window.onNativeError(${JSONObject.quote(e.message ?: "Delete failed")})")
+                }
+            }.start()
+        }
+
+        @JavascriptInterface
+        fun shareExistingZipViaWhatsApp(zipName: String, zipPassword: String) {
+            val treeUri = exportTreeUri ?: return
+            showProgress("Preparing WhatsApp", "Loading $zipName...")
+            Thread {
+                try {
+                    val rootDir = DocumentFile.fromTreeUri(this@MainActivity, treeUri)
+                        ?: throw IllegalStateException("Export folder is not accessible.")
+                    val docZip = rootDir.findFile(zipName)?.takeIf { it.isFile }
+                        ?: throw IllegalStateException("$zipName not found.")
+
+                    val shareDir = File(cacheDir, "share").apply {
+                        deleteRecursively()
+                        mkdirs()
+                    }
+                    val localZip = File(shareDir, zipName)
+                    copyUriToLocalFile(docZip.uri, localZip)
+
+                    var caption = zipName
+                    try {
+                        val zf = ZipFile(localZip)
+                        if (zf.isEncrypted && zipPassword.isNotEmpty()) zf.setPassword(zipPassword.toCharArray())
+                        val txtHeader = zf.fileHeaders.firstOrNull { !it.isDirectory && (it.fileName == "details.txt" || it.fileName.endsWith("/details.txt")) }
+                        if (txtHeader != null) {
+                            caption = zf.getInputStream(txtHeader).bufferedReader(Charsets.UTF_8).use { it.readText() }.trim()
+                        }
+                    } catch (_: Exception) {}
+
+                    val zipUri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", localZip)
+                    hideProgress()
+                    runOnUiThread { launchWhatsAppZip(zipUri, caption) }
+                } catch (e: Exception) {
+                    hideProgress()
+                    callJs("window.onNativeError(${JSONObject.quote(e.message ?: "Failed to share ZIP")})")
+                }
+            }.start()
+        }
+
         @JavascriptInterface
         fun loadExistingZip(zipName: String, zipPassword: String) {
             val treeUri = exportTreeUri ?: return
@@ -548,7 +835,6 @@ class MainActivity : AppCompatActivity() {
                     zf.extractAll(extractRoot.absolutePath)
                     tempZip.delete()
 
-                    // Locate listing.json inside extracted folder
                     val jsonFile = extractRoot.walkTopDown().firstOrNull { it.isFile && it.name == "listing.json" }
                     val contentRoot = jsonFile?.parentFile ?: extractRoot.listFiles()?.firstOrNull { it.isDirectory } ?: extractRoot
 
@@ -572,7 +858,6 @@ class MainActivity : AppCompatActivity() {
                         data.put("id", fallbackId)
                     }
 
-                    // Load photos from extracted images/
                     val imgArr = JSONArray()
                     val imgFiles = (File(contentRoot, "images").listFiles()?.filter { it.isFile } ?: emptyList())
                         .sortedWith(compareBy({ naturalNumberPrefix(it.name) }, { it.name }))
@@ -589,7 +874,6 @@ class MainActivity : AppCompatActivity() {
                         })
                     }
 
-                    // Load videos from extracted videos/
                     val vidArr = JSONArray()
                     val vidFiles = (File(contentRoot, "videos").listFiles()?.filter { it.isFile } ?: emptyList())
                         .sortedWith(compareBy({ naturalNumberPrefix(it.name) }, { it.name }))
@@ -626,7 +910,6 @@ class MainActivity : AppCompatActivity() {
             }.start()
         }
 
-        // Exports ONLY <ID>.zip into Export Base Folder (deletes temporary folders & older zip if updating)
         @JavascriptInterface
         fun exportListing(jsonPayload: String) {
             val treeUri = exportTreeUri
@@ -649,7 +932,6 @@ class MainActivity : AppCompatActivity() {
                     val zipPassword = obj.optString("zipPassword", "").trim()
                     val oldZipName = obj.optString("oldZipName", "").trim()
 
-                    // 1. Build folder privately in cacheDir/zip_stage/<safeFolderId>/
                     val stageRoot = File(cacheDir, "zip_stage").apply {
                         deleteRecursively()
                         mkdirs()
@@ -692,26 +974,13 @@ class MainActivity : AppCompatActivity() {
                         showProgress("Packing Videos", "Adding video ${i + 1} of ${videoIds.length()} ($mb)...")
                         val ext = entry.name.substringAfterLast('.', "mp4").lowercase(Locale.US)
                             .replace(Regex("[^a-z0-9]"), "").ifEmpty { "mp4" }
-                            val outName = "${i + 1}.$ext"
+                        val outName = "${i + 1}.$ext"
                         copyUriToLocalFile(entry.uri, File(stageVideosDir, outName))
                         exportedVidPaths.put("videos/$lowerFolder/$outName")
                     }
 
                     val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
-                    val detailsTxt = buildString {
-                        appendLine("Listing ID: $rawId")
-                        appendLine("Category: ${obj.optString("category")}")
-                        appendLine("Status: ${obj.optString("status")}")
-                        appendLine("Title: ${obj.optString("title")}")
-                        appendLine("Display Price: ${obj.optString("priceText")}")
-                        appendLine("Numeric Price: ${obj.optLong("priceNumeric", 0)}")
-                        appendLine("Location: ${obj.optString("location")}")
-                        appendLine("Google Maps: ${obj.optString("mapUrl")}")
-                        appendLine("Updated: $timestamp")
-                        appendLine()
-                        appendLine("Description:")
-                        appendLine(obj.optString("description"))
-                    }
+                    val detailsTxt = buildDetailsText(obj, timestamp)
                     File(stageFolder, "details.txt").writeText(detailsTxt, Charsets.UTF_8)
 
                     val listingJson = JSONObject().apply {
@@ -729,7 +998,6 @@ class MainActivity : AppCompatActivity() {
                     }
                     File(stageFolder, "listing.json").writeText(listingJson.toString(2), Charsets.UTF_8)
 
-                    // 2. Compress & encrypt into <safeFolderId>.zip
                     showProgress(
                         if (zipPassword.isNotEmpty()) "Encrypting ZIP" else "Creating ZIP",
                         "Compressing $safeFolderId.zip..."
@@ -747,25 +1015,39 @@ class MainActivity : AppCompatActivity() {
                             isEncryptFiles = true
                             encryptionMethod = EncryptionMethod.AES
                             aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
-                        } else {
-                            isEncryptFiles = false
                         }
                     }
 
                     val zf = if (zipPassword.isNotEmpty()) ZipFile(localZipFile, zipPassword.toCharArray()) else ZipFile(localZipFile)
                     zf.use { it.addFolder(stageFolder, zipParams) }
 
-                    // 3. Remove any older zip & any leftover unpacked folder; keep ONLY the new .zip!
-                    showProgress("Saving ZIP", "Saving $zipFileName & removing temporary folders...")
-                    if (oldZipName.isNotEmpty()) {
-                        rootDir.findFile(oldZipName)?.delete()
-                    }
+                    showProgress("Saving ZIP", "Saving $zipFileName & updating catalog...")
+                    if (oldZipName.isNotEmpty()) rootDir.findFile(oldZipName)?.delete()
                     rootDir.findFile(zipFileName)?.delete()
                     rootDir.findFile(safeFolderId)?.takeIf { it.isDirectory }?.delete()
 
                     copyLocalFileToDoc(rootDir, "application/zip", zipFileName, localZipFile)
 
-                    // Clean up staging & edit extraction folders completely
+                    // Update lightweight catalog.json index (no media duplication!)
+                    val catEntry = JSONObject().apply {
+                        put("zipName", zipFileName)
+                        put("zipSizeBytes", localZipFile.length())
+                        put("updatedAt", timestamp)
+                        put("id", rawId)
+                        put("category", obj.optString("category"))
+                        put("title", obj.optString("title"))
+                        put("priceNumeric", obj.optLong("priceNumeric", 0))
+                        put("priceText", obj.optString("priceText"))
+                        put("location", obj.optString("location"))
+                        put("status", obj.optString("status"))
+                        put("mapUrl", obj.optString("mapUrl"))
+                        put("description", obj.optString("description"))
+                        put("photoCount", exportedImgPaths.length())
+                        put("videoCount", exportedVidPaths.length())
+                        put("locked", false)
+                    }
+                    upsertCatalogEntry(rootDir, catEntry, oldZipName)
+
                     stageRoot.deleteRecursively()
                     File(cacheDir, "edit_extract").deleteRecursively()
 
@@ -788,33 +1070,8 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun shareZipViaWhatsApp() {
-            runOnUiThread {
-                val zipUri = lastShareZipUri ?: return@runOnUiThread
-
-                try { grantUriPermission("com.whatsapp", zipUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
-                try { grantUriPermission("com.whatsapp.w4b", zipUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
-
-                val intent = Intent(Intent.ACTION_SEND).apply {
-                    type = "application/zip"
-                    putExtra(Intent.EXTRA_STREAM, zipUri)
-                    putExtra(Intent.EXTRA_TEXT, lastShareText)
-                    clipData = ClipData.newRawUri("LeoLandsZip", zipUri)
-                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                }
-
-                try {
-                    intent.setPackage("com.whatsapp")
-                    startActivity(intent)
-                } catch (_: Exception) {
-                    try {
-                        intent.setPackage("com.whatsapp.w4b")
-                        startActivity(intent)
-                    } catch (_: Exception) {
-                        intent.setPackage(null)
-                        startActivity(Intent.createChooser(intent, "Send Encrypted ZIP"))
-                    }
-                }
-            }
+            val uri = lastShareZipUri ?: return
+            runOnUiThread { launchWhatsAppZip(uri, lastShareText) }
         }
 
         @JavascriptInterface
@@ -827,3 +1084,6 @@ class MainActivity : AppCompatActivity() {
         }
     }
 }
+```
+
+---
