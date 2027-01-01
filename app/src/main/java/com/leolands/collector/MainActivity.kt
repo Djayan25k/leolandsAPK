@@ -30,6 +30,11 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.documentfile.provider.DocumentFile
+import net.lingala.zip4j.ZipFile
+import net.lingala.zip4j.model.ZipParameters
+import net.lingala.zip4j.model.enums.AesKeyStrength
+import net.lingala.zip4j.model.enums.CompressionMethod
+import net.lingala.zip4j.model.enums.EncryptionMethod
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
@@ -50,8 +55,7 @@ class MainActivity : AppCompatActivity() {
     private val pendingPhotos = linkedMapOf<String, MediaEntry>()
     private val pendingVideos = linkedMapOf<String, MediaEntry>()
 
-    private val lastSharePhotoUris = arrayListOf<Uri>()
-    private val lastShareVideoUris = arrayListOf<Uri>()
+    private var lastShareZipUri: Uri? = null
     private var lastShareText: String = ""
 
     private var cameraTempUri: Uri? = null
@@ -74,17 +78,14 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // Modern Gallery / Albums Picker (Photos)
     private val pickGalleryImagesLauncher = registerForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(25)
     ) { uris -> handlePickedImages(uris) }
 
-    // Modern Gallery / Albums Picker (Videos)
     private val pickGalleryVideosLauncher = registerForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia(10)
     ) { uris -> handlePickedVideos(uris) }
 
-    // Any Folder / File Manager Picker (GET_CONTENT - unrestricted across all device folders)
     private val browseFolderImagesLauncher = registerForActivityResult(
         ActivityResultContracts.GetMultipleContents()
     ) { uris -> handlePickedImages(uris) }
@@ -136,7 +137,6 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val storagePermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-        // Proceed even if partial (e.g., "Allow limited access" on Android 14+)
         pendingStorageAction?.invoke()
         pendingStorageAction = null
     }
@@ -150,7 +150,6 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
-        // Consistent status bar & nav bar separation across Android 7 through Android 16
         WindowCompat.setDecorFitsSystemWindows(window, false)
         val insetsController = WindowCompat.getInsetsController(window, window.decorView)
         insetsController.isAppearanceLightStatusBars = false
@@ -251,9 +250,8 @@ class MainActivity : AppCompatActivity() {
             arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
         }
         val allGranted = perms.all { ContextCompat.checkSelfPermission(this, it) == PackageManager.PERMISSION_GRANTED }
-        if (allGranted) {
-            action()
-        } else {
+        if (allGranted) action()
+        else {
             pendingStorageAction = action
             storagePermissionLauncher.launch(perms)
         }
@@ -344,12 +342,6 @@ class MainActivity : AppCompatActivity() {
             ?: throw IllegalStateException("Cannot create folder: $name")
     }
 
-    private fun writeBytesToDoc(dir: DocumentFile, mime: String, fileName: String, bytes: ByteArray) {
-        dir.findFile(fileName)?.delete()
-        val file = dir.createFile(mime, fileName) ?: throw IllegalStateException("Cannot create $fileName")
-        contentResolver.openOutputStream(file.uri)?.use { it.write(bytes) }
-    }
-
     private fun copyUriToLocalFile(srcUri: Uri, destFile: File) {
         contentResolver.openInputStream(srcUri)?.use { input ->
             destFile.outputStream().use { out ->
@@ -387,52 +379,6 @@ class MainActivity : AppCompatActivity() {
         return name.substringBefore('.').toIntOrNull() ?: Int.MAX_VALUE
     }
 
-    private fun launchWhatsAppWithUris(uris: ArrayList<Uri>, mime: String, includeText: Boolean) {
-        if (uris.isEmpty()) return
-
-        // Explicitly grant URI read permissions to both WhatsApp apps
-        for (u in uris) {
-            try { grantUriPermission("com.whatsapp", u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
-            try { grantUriPermission("com.whatsapp.w4b", u, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
-        }
-
-        val clip = ClipData.newRawUri("LeoLandsMedia", uris[0])
-        for (i in 1 until uris.size) {
-            clip.addItem(ClipData.Item(uris[i]))
-        }
-
-        val intent = if (uris.size == 1) {
-            Intent(Intent.ACTION_SEND).apply {
-                type = mime
-                putExtra(Intent.EXTRA_STREAM, uris[0])
-            }
-        } else {
-            Intent(Intent.ACTION_SEND_MULTIPLE).apply {
-                type = mime
-                putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
-            }
-        }
-
-        if (includeText && lastShareText.isNotEmpty()) {
-            intent.putExtra(Intent.EXTRA_TEXT, lastShareText)
-        }
-        intent.clipData = clip
-        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-
-        try {
-            intent.setPackage("com.whatsapp")
-            startActivity(intent)
-        } catch (_: Exception) {
-            try {
-                intent.setPackage("com.whatsapp.w4b")
-                startActivity(intent)
-            } catch (_: Exception) {
-                intent.setPackage(null)
-                startActivity(Intent.createChooser(intent, "Send via WhatsApp"))
-            }
-        }
-    }
-
     data class StagedMedia(val localFile: File, val mime: String, val outName: String, val relPath: String)
 
     inner class AndroidBridge {
@@ -458,9 +404,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun pickImagesFromFolders() {
             runOnUiThread {
-                runWithStoragePermission(isVideo = false) {
-                    browseFolderImagesLauncher.launch("image/*")
-                }
+                runWithStoragePermission(isVideo = false) { browseFolderImagesLauncher.launch("image/*") }
             }
         }
 
@@ -486,9 +430,7 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun pickVideosFromFolders() {
             runOnUiThread {
-                runWithStoragePermission(isVideo = true) {
-                    browseFolderVideosLauncher.launch("video/*")
-                }
+                runWithStoragePermission(isVideo = true) { browseFolderVideosLauncher.launch("video/*") }
             }
         }
 
@@ -677,7 +619,7 @@ class MainActivity : AppCompatActivity() {
                 return
             }
 
-            showProgress("Preparing Files", "Staging photos & videos safely...")
+            showProgress("Preparing Files", "Staging photos & videos...")
             Thread {
                 try {
                     val rootDir = DocumentFile.fromTreeUri(this@MainActivity, treeUri)
@@ -688,15 +630,19 @@ class MainActivity : AppCompatActivity() {
                     if (rawId.isEmpty()) throw IllegalArgumentException("Listing ID is required.")
                     val safeFolderId = rawId.replace(Regex("[\\\\/:*?\"<>|]"), "_")
                     val lowerFolder = safeFolderId.lowercase(Locale.US)
+                    val zipPassword = obj.optString("zipPassword", "").trim()
 
-                    val shareDir = File(cacheDir, "share").apply {
+                    // Stage full folder structure locally in cacheDir/zip_stage/<safeFolderId>/
+                    val stageRoot = File(cacheDir, "zip_stage").apply {
                         deleteRecursively()
                         mkdirs()
                     }
+                    val stageFolder = File(stageRoot, safeFolderId).apply { mkdirs() }
+                    val stageImagesDir = File(stageFolder, "images").apply { mkdirs() }
+                    val stageVideosDir = File(stageFolder, "videos").apply { mkdirs() }
+
                     val stagedImages = mutableListOf<StagedMedia>()
                     val stagedVideos = mutableListOf<StagedMedia>()
-                    lastSharePhotoUris.clear()
-                    lastShareVideoUris.clear()
 
                     val photoOrder = obj.optJSONArray("photoOrder") ?: JSONArray()
                     for (i in 0 until photoOrder.length()) {
@@ -708,7 +654,7 @@ class MainActivity : AppCompatActivity() {
                             val b64 = pObj.optString("dataUrl").substringAfter("base64,", "")
                             val bytes = Base64.decode(b64, Base64.DEFAULT)
                             val outName = "$indexNum.jpg"
-                            val sf = File(shareDir, "img_$outName").apply { writeBytes(bytes) }
+                            val sf = File(stageImagesDir, outName).apply { writeBytes(bytes) }
                             stagedImages.add(StagedMedia(sf, "image/jpeg", outName, "images/$lowerFolder/$outName"))
                         } else if (type == "uri") {
                             val mediaId = pObj.optString("id")
@@ -717,7 +663,7 @@ class MainActivity : AppCompatActivity() {
                                 .replace(Regex("[^a-z0-9]"), "").ifEmpty { "jpg" }
                             val mime = contentResolver.getType(entry.uri) ?: "image/$ext"
                             val outName = "$indexNum.$ext"
-                            val sf = File(shareDir, "img_$outName")
+                            val sf = File(stageImagesDir, outName)
                             copyUriToLocalFile(entry.uri, sf)
                             stagedImages.add(StagedMedia(sf, mime, outName, "images/$lowerFolder/$outName"))
                         }
@@ -733,36 +679,15 @@ class MainActivity : AppCompatActivity() {
                             .replace(Regex("[^a-z0-9]"), "").ifEmpty { "mp4" }
                         val mime = contentResolver.getType(entry.uri) ?: "video/mp4"
                         val outName = "${i + 1}.$ext"
-                        val sf = File(shareDir, "vid_$outName")
+                        val sf = File(stageVideosDir, outName)
                         copyUriToLocalFile(entry.uri, sf)
                         stagedVideos.add(StagedMedia(sf, mime, outName, "videos/$lowerFolder/$outName"))
                     }
 
-                    showProgress("Saving to Folder", "Updating $safeFolderId folder...")
-                    val listingDir = findOrCreateDir(rootDir, safeFolderId)
-                    val imagesDir = findOrCreateDir(listingDir, "images")
-                    val videosDir = findOrCreateDir(listingDir, "videos")
+                    // Build details.txt & listing.json inside stageFolder
+                    val exportedImgPaths = JSONArray().apply { stagedImages.forEach { put(it.relPath) } }
+                    val exportedVidPaths = JSONArray().apply { stagedVideos.forEach { put(it.relPath) } }
 
-                    imagesDir.listFiles().forEach { it.delete() }
-                    videosDir.listFiles().forEach { it.delete() }
-
-                    val exportedImgPaths = JSONArray()
-                    stagedImages.forEachIndexed { idx, s ->
-                        showProgress("Exporting Photos", "Saving photo ${idx + 1} of ${stagedImages.size}...")
-                        copyLocalFileToDoc(imagesDir, s.mime, s.outName, s.localFile)
-                        lastSharePhotoUris.add(FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", s.localFile))
-                        exportedImgPaths.put(s.relPath)
-                    }
-
-                    val exportedVidPaths = JSONArray()
-                    stagedVideos.forEachIndexed { idx, s ->
-                        showProgress("Exporting Videos", "Saving video ${idx + 1} of ${stagedVideos.size}...")
-                        copyLocalFileToDoc(videosDir, s.mime, s.outName, s.localFile)
-                        lastShareVideoUris.add(FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", s.localFile))
-                        exportedVidPaths.put(s.relPath)
-                    }
-
-                    showProgress("Finishing Up", "Writing details.txt & listing.json...")
                     val timestamp = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(Date())
                     val detailsTxt = buildString {
                         appendLine("Listing ID: $rawId")
@@ -778,7 +703,7 @@ class MainActivity : AppCompatActivity() {
                         appendLine("Description:")
                         appendLine(obj.optString("description"))
                     }
-                    writeBytesToDoc(listingDir, "text/plain", "details.txt", detailsTxt.toByteArray(Charsets.UTF_8))
+                    File(stageFolder, "details.txt").writeText(detailsTxt, Charsets.UTF_8)
 
                     val listingJson = JSONObject().apply {
                         put("id", rawId)
@@ -793,13 +718,64 @@ class MainActivity : AppCompatActivity() {
                         put("images", exportedImgPaths)
                         put("videos", exportedVidPaths)
                     }
-                    writeBytesToDoc(listingDir, "application/json", "listing.json", listingJson.toString(2).toByteArray(Charsets.UTF_8))
+                    File(stageFolder, "listing.json").writeText(listingJson.toString(2), Charsets.UTF_8)
 
+                    // 1. Save editable folder on phone (<BaseFolder>/<safeFolderId>/)
+                    showProgress("Saving Folder", "Writing $safeFolderId folder to phone...")
+                    val listingDir = findOrCreateDir(rootDir, safeFolderId)
+                    val imagesDir = findOrCreateDir(listingDir, "images")
+                    val videosDir = findOrCreateDir(listingDir, "videos")
+                    imagesDir.listFiles().forEach { it.delete() }
+                    videosDir.listFiles().forEach { it.delete() }
+
+                    stagedImages.forEach { copyLocalFileToDoc(imagesDir, it.mime, it.outName, it.localFile) }
+                    stagedVideos.forEach { copyLocalFileToDoc(videosDir, it.mime, it.outName, it.localFile) }
+                    copyLocalFileToDoc(listingDir, "text/plain", "details.txt", File(stageFolder, "details.txt"))
+                    copyLocalFileToDoc(listingDir, "application/json", "listing.json", File(stageFolder, "listing.json"))
+
+                    // 2. Create Encrypted ZIP (<safeFolderId>.zip) in share cache AND save to <BaseFolder>
+                    showProgress(
+                        if (zipPassword.isNotEmpty()) "Encrypting ZIP" else "Creating ZIP",
+                        "Packing $safeFolderId.zip (${stagedImages.size} photos, ${stagedVideos.size} videos)..."
+                    )
+                    val shareDir = File(cacheDir, "share").apply {
+                        deleteRecursively()
+                        mkdirs()
+                    }
+                    val zipFileName = "$safeFolderId.zip"
+                    val localZipFile = File(shareDir, zipFileName)
+
+                    val zipParams = ZipParameters().apply {
+                        compressionMethod = CompressionMethod.STORE
+                        if (zipPassword.isNotEmpty()) {
+                            isEncryptFiles = true
+                            encryptionMethod = EncryptionMethod.AES
+                            aesKeyStrength = AesKeyStrength.KEY_STRENGTH_256
+                        } else {
+                            isEncryptFiles = false
+                        }
+                    }
+
+                    val zf = if (zipPassword.isNotEmpty()) {
+                        ZipFile(localZipFile, zipPassword.toCharArray())
+                    } else {
+                        ZipFile(localZipFile)
+                    }
+                    zf.use { it.addFolder(stageFolder, zipParams) }
+
+                    showProgress("Saving ZIP", "Saving $zipFileName to export folder...")
+                    copyLocalFileToDoc(rootDir, "application/zip", zipFileName, localZipFile)
+
+                    lastShareZipUri = FileProvider.getUriForFile(this@MainActivity, "${packageName}.fileprovider", localZipFile)
                     lastShareText = detailsTxt.trim()
+
+                    val zipMb = String.format(Locale.US, "%.1f MB", localZipFile.length() / (1024.0 * 1024.0))
+                    val encLabel = if (zipPassword.isNotEmpty()) "AES-256 Encrypted" else "Standard ZIP"
                     val baseName = rootDir.name ?: "Selected Folder"
-                    val summary = "$baseName/$safeFolderId (${exportedImgPaths.length()} photos, ${exportedVidPaths.length()} videos)"
+                    val summary = "$baseName/$zipFileName ($zipMb · $encLabel)"
+
                     hideProgress()
-                    callJs("window.onExportSuccess(${JSONObject.quote(summary)}, ${exportedImgPaths.length()}, ${exportedVidPaths.length()})")
+                    callJs("window.onExportSuccess(${JSONObject.quote(summary)})")
                 } catch (e: Exception) {
                     hideProgress()
                     callJs("window.onExportError(${JSONObject.quote(e.message ?: "Export failed")})")
@@ -808,33 +784,33 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
-        fun sharePhotosViaWhatsApp() {
+        fun shareZipViaWhatsApp() {
             runOnUiThread {
-                launchWhatsAppWithUris(ArrayList(lastSharePhotoUris), "image/*", includeText = true)
-            }
-        }
+                val zipUri = lastShareZipUri ?: return@runOnUiThread
 
-        @JavascriptInterface
-        fun shareVideosViaWhatsApp() {
-            runOnUiThread {
-                launchWhatsAppWithUris(ArrayList(lastShareVideoUris), "video/mp4", includeText = true)
-            }
-        }
+                try { grantUriPermission("com.whatsapp", zipUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
+                try { grantUriPermission("com.whatsapp.w4b", zipUri, Intent.FLAG_GRANT_READ_URI_PERMISSION) } catch (_: Exception) {}
 
-        @JavascriptInterface
-        fun shareAllViaWhatsApp() {
-            runOnUiThread {
-                val all = ArrayList<Uri>().apply {
-                    addAll(lastSharePhotoUris)
-                    addAll(lastShareVideoUris)
+                val intent = Intent(Intent.ACTION_SEND).apply {
+                    type = "application/zip"
+                    putExtra(Intent.EXTRA_STREAM, zipUri)
+                    putExtra(Intent.EXTRA_TEXT, lastShareText)
+                    clipData = ClipData.newRawUri("LeoLandsZip", zipUri)
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                if (all.isEmpty()) return@runOnUiThread
-                val mime = when {
-                    lastSharePhotoUris.isNotEmpty() && lastShareVideoUris.isNotEmpty() -> "*/*"
-                    lastShareVideoUris.isNotEmpty() -> "video/mp4"
-                    else -> "image/*"
+
+                try {
+                    intent.setPackage("com.whatsapp")
+                    startActivity(intent)
+                } catch (_: Exception) {
+                    try {
+                        intent.setPackage("com.whatsapp.w4b")
+                        startActivity(intent)
+                    } catch (_: Exception) {
+                        intent.setPackage(null)
+                        startActivity(Intent.createChooser(intent, "Send Encrypted ZIP"))
+                    }
                 }
-                launchWhatsAppWithUris(all, mime, includeText = true)
             }
         }
 
